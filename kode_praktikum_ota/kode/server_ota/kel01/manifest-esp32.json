@@ -1,0 +1,10 @@
+{
+  "board": "esp32",
+  "latest": {
+    "version": "1.1.0",
+    "url": "http://192.168.1.16:8000/kel01/fw-esp32-1.1.0.bin",
+    "md5": "70f901e2da2a1d6f870498f3aa6d4a96",
+    "sha256": "d8004a93ee8d9bb67df8733a20cb3b6cc607d5079327a91b5a76a03a9e34e34f",
+    "size": 1055808
+  }
+}
