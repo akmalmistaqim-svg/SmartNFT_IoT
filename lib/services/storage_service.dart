@@ -14,7 +14,7 @@ class StorageService {
   static const String _keySourceMode = 'hydro_source_mode_v1';
   static const String _keyBackendUrl = 'hydro_backend_url_v1';
 
-  static const String defaultBackendUrl = 'http://192.168.1.16:8000';
+  static const String defaultBackendUrl = 'http://10.136.131.10:8000';
   static const int maxHistoryCount = 500;
 
   final SharedPreferences _prefs;

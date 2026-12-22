@@ -45,7 +45,10 @@ class ConfirmationDialog extends StatelessWidget {
     );
   }
 
-  static Future<bool?> showClearHistoryDialog(BuildContext context) {
+  static Future<bool?> showClearHistoryDialog(
+    BuildContext context, {
+    bool isBackendMode = false,
+  }) {
     return showDialog<bool>(
       context: context,
       barrierColor: AppColors.dialogBackdrop,
@@ -54,8 +57,9 @@ class ConfirmationDialog extends StatelessWidget {
         iconBg: AppColors.dangerBg,
         iconFg: AppColors.dangerText,
         title: 'Hapus semua riwayat?',
-        content:
-            'Seluruh catatan simulasi di perangkat ini akan dihapus. Tindakan ini tidak dapat dibatalkan.',
+        content: isBackendMode
+            ? 'Semua catatan aktivitas di HP akan dihapus. Tindakan ini tidak bisa dibatalkan.'
+            : 'Semua catatan simulasi di HP akan dihapus. Tindakan ini tidak bisa dibatalkan.',
         confirmText: 'Hapus',
         confirmButtonColor: AppColors.dangerText,
         onConfirm: () => Navigator.of(ctx).pop(true),

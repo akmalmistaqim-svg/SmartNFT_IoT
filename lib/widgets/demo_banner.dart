@@ -12,8 +12,8 @@ class DemoBanner extends StatelessWidget {
 
   const DemoBanner({
     super.key,
-    this.title = 'MODE DEMO · DATA SIMULASI',
-    this.description = 'Semua nilai adalah contoh, bukan hasil sensor asli.',
+    this.title = 'Mode Simulasi',
+    this.description = 'Menampilkan data contoh, bukan sensor asli.',
     this.icon = Icons.science_rounded,
     this.backgroundColor = AppColors.primarySoft,
     this.borderColor = AppColors.primary,

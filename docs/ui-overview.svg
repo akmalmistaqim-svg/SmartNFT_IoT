@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1560" viewBox="0 0 1440 1560">
+<defs>
+  <style>
+    .bg{fill:#F5F8F5}.panel{fill:#fff;stroke:#D8E2DA;stroke-width:2}.screen{fill:#F5F8F5}
+    .green{fill:#247A4B}.dark{fill:#174D32}.muted{fill:#5F6E66}.card{fill:#fff;stroke:#E1E9E2;stroke-width:2}
+    .soft{fill:#E8F3EC}.warn{fill:#FDF3E2}.danger{fill:#FBEAEA}.water{fill:#E2F0F2}
+    text{font-family:Arial,sans-serif;fill:#183329}.title{font-size:38px;font-weight:700}.subtitle{font-size:18px;fill:#5F6E66}
+    .phoneTitle{font-size:22px;font-weight:700}.label{font-size:14px;fill:#5F6E66}.value{font-size:21px;font-weight:700}
+    .tiny{font-size:12px;fill:#5F6E66}.nav{font-size:12px;font-weight:600}.white{fill:#fff}.greenText{fill:#174D32}
+  </style>
+</defs>
+<rect class="bg" width="1440" height="1560"/>
+<text x="60" y="65" class="title">Smart NFT Hidroponik</text>
+<text x="60" y="98" class="subtitle">Gambaran empat layar Flutter · simulasi dan backend ditandai jelas</text>
+<!-- phone one -->
+<g transform="translate(55,135)">
+ <rect class="panel" width="640" height="660" rx="28"/>
+ <rect class="screen" x="15" y="15" width="610" height="630" rx="20"/>
+ <text x="40" y="55" class="phoneTitle">Beranda</text><rect class="soft" x="420" y="30" width="170" height="30" rx="15"/>
+ <text x="442" y="50" class="tiny greenText">MODE DEMO · SIMULASI</text>
+ <rect class="soft" x="35" y="75" width="570" height="38" rx="12"/>
+ <text x="52" y="99" class="label greenText">MODE DEMO · DATA SIMULASI</text>
+ <text x="40" y="145" class="phoneTitle">Selamat datang</text><text x="40" y="169" class="tiny">Pantau kondisi hidroponikmu hari ini · diperbarui</text>
+ <rect class="card" x="35" y="190" width="570" height="58" rx="14"/>
+ <circle cx="62" cy="219" r="9" fill="#2E9D62"/><text x="82" y="224" class="value">Sistem Normal</text><text x="470" y="224" class="tiny">data simulasi</text>
+ <rect class="card" x="35" y="263" width="570" height="165" rx="16"/>
+ <text x="58" y="292" class="label">KONTROL POMPA</text><rect class="soft" x="477" y="276" width="100" height="25" rx="12"/>
+ <text x="497" y="293" class="tiny greenText">SIMULASI</text>
+ <text x="58" y="329" class="value">Pompa ON</text><text x="58" y="359" class="label">Debit simulasi</text><text x="58" y="386" class="value">1,42 L/min</text>
+ <text x="317" y="359" class="label">Aliran</text><text x="317" y="386" class="value">Terdeteksi</text>
+ <rect class="green" x="58" y="399" width="520" height="1" rx="1"/>
+ <text x="58" y="419" class="tiny greenText">Matikan Pompa (Simulasi)</text>
+ <rect class="card" x="35" y="443" width="275" height="69" rx="14"/><text x="52" y="468" class="label">Suhu udara</text><text x="52" y="495" class="value">29,4 °C</text>
+ <rect class="card" x="325" y="443" width="280" height="69" rx="14"/><text x="342" y="468" class="label">TDS RAW · volt</text><text x="342" y="495" class="value">1810 · 1,46 V</text>
+ <rect class="card" x="35" y="525" width="570" height="70" rx="14"/><text x="52" y="552" class="label">Water Level · GPIO34</text><text x="52" y="578" class="value">RAW 1623</text><text x="405" y="578" class="tiny">belum dikalibrasi</text>
+ <path d="M45 620 H595" stroke="#D8E2DA" stroke-width="2"/><text x="65" y="642" class="nav">Beranda</text><text x="205" y="642" class="nav">Monitoring</text><text x="365" y="642" class="nav">Riwayat</text><text x="500" y="642" class="nav">Pengaturan</text>
+</g>
+<!-- phone two -->
+<g transform="translate(745,135)">
+ <rect class="panel" width="640" height="660" rx="28"/><rect class="screen" x="15" y="15" width="610" height="630" rx="20"/>
+ <text x="40" y="55" class="phoneTitle">Monitoring Sensor</text><text x="40" y="83" class="tiny">Status perangkat dan nilai terbaru</text>
+ <rect class="soft" x="35" y="101" width="570" height="54" rx="14"/><circle cx="58" cy="128" r="8" fill="#2E9D62"/>
+ <text x="78" y="125" class="value">ESP32 Online</text><text x="78" y="145" class="tiny">Terakhir terlihat · 2 detik</text>
+ <rect class="card" x="35" y="174" width="270" height="102" rx="14"/><text x="52" y="201" class="label">DHT22 · Suhu udara</text><text x="52" y="232" class="value">29,4 °C</text><text x="52" y="258" class="tiny">● normal</text>
+ <rect class="card" x="325" y="174" width="280" height="102" rx="14"/><text x="342" y="201" class="label">Kelembapan</text><text x="342" y="232" class="value">68 %</text><text x="342" y="258" class="tiny">● normal</text>
+ <rect class="card" x="35" y="291" width="270" height="102" rx="14"/><text x="52" y="318" class="label">DS18B20 · Suhu air</text><text x="52" y="349" class="value">26,8 °C</text><text x="52" y="375" class="tiny">● normal</text>
+ <rect class="water" x="325" y="291" width="280" height="102" rx="14"/><text x="342" y="318" class="label">TDS RAW · tegangan</text><text x="342" y="349" class="value">1810 · 1,46 V</text><text x="342" y="375" class="tiny">● normal · tanpa PPM</text>
+ <rect class="card" x="35" y="408" width="270" height="102" rx="14"/><text x="52" y="435" class="label">Water Level · GPIO34</text><text x="52" y="466" class="value">RAW 1623</text><text x="52" y="492" class="tiny">● normal</text>
+ <rect class="card" x="325" y="408" width="280" height="102" rx="14"/><text x="342" y="435" class="label">Flow</text><text x="342" y="466" class="value">1,42 L/min</text><text x="342" y="492" class="tiny">● normal</text>
+ <rect class="card" x="35" y="525" width="570" height="70" rx="14"/><text x="52" y="550" class="label">Grafik historis · parameter sensor</text>
+ <path d="M60 579 C130 545 180 585 245 559 S365 579 420 547 S520 572 580 542" fill="none" stroke="#247A4B" stroke-width="4"/>
+ <path d="M45 620 H595" stroke="#D8E2DA" stroke-width="2"/><text x="65" y="642" class="nav">Beranda</text><text x="205" y="642" class="nav">Monitoring</text><text x="365" y="642" class="nav">Riwayat</text><text x="500" y="642" class="nav">Pengaturan</text>
+</g>
+<!-- phone three -->
+<g transform="translate(55,835)">
+ <rect class="panel" width="640" height="660" rx="28"/><rect class="screen" x="15" y="15" width="610" height="630" rx="20"/>
+ <text x="40" y="55" class="phoneTitle">Riwayat Aktivitas</text><text x="40" y="84" class="tiny">Sumber: Catatan SIMULASI lokal di perangkat</text>
+ <rect class="green" x="35" y="105" width="96" height="34" rx="17"/><text x="64" y="127" class="tiny white">Semua</text>
+ <rect class="card" x="140" y="105" width="100" height="34" rx="17"/><text x="164" y="127" class="tiny">Sensor</text>
+ <rect class="card" x="249" y="105" width="92" height="34" rx="17"/><text x="272" y="127" class="tiny">Pompa</text>
+ <rect class="card" x="350" y="105" width="125" height="34" rx="17"/><text x="370" y="127" class="tiny">Peringatan</text>
+ <rect class="card" x="35" y="157" width="570" height="93" rx="14"/><circle cx="62" cy="185" r="8" fill="#2E9D62"/><text x="84" y="188" class="value">Sistem kembali normal</text><text x="84" y="214" class="label">Sensor terhubung kembali setelah pemulihan</text><text x="84" y="236" class="tiny">Hari ini · SIMULASI · pemulihan</text>
+ <rect class="warn" x="35" y="265" width="570" height="93" rx="14"/><circle cx="62" cy="293" r="8" fill="#E6A23C"/><text x="84" y="296" class="value">Water RAW rendah</text><text x="84" y="322" class="label">Nilai demo rendah; belum merupakan ambang terkalibrasi</text><text x="84" y="344" class="tiny">Hari ini · SIMULASI · demo</text>
+ <rect class="card" x="35" y="373" width="570" height="93" rx="14"/><circle cx="62" cy="401" r="8" fill="#247A4B"/><text x="84" y="404" class="value">Perintah pompa dikirim</text><text x="84" y="430" class="label">Menunggu ACK ESP32; status aktual belum berubah</text><text x="84" y="452" class="tiny">Hari ini · BACKEND · pending</text>
+ <rect class="danger" x="35" y="481" width="570" height="93" rx="14"/><circle cx="62" cy="509" r="8" fill="#D9534F"/><text x="84" y="512" class="value">ESP32 offline</text><text x="84" y="538" class="label">Data terakhir tetap disimpan; cek koneksi perangkat</text><text x="84" y="560" class="tiny">Hari ini · BACKEND · lewat batas waktu</text>
+ <text x="430" y="605" class="tiny">[ Hapus riwayat ]</text>
+ <path d="M45 620 H595" stroke="#D8E2DA" stroke-width="2"/><text x="65" y="642" class="nav">Beranda</text><text x="205" y="642" class="nav">Monitoring</text><text x="365" y="642" class="nav">Riwayat</text><text x="500" y="642" class="nav">Pengaturan</text>
+</g>
+<!-- phone four -->
+<g transform="translate(745,835)">
+ <rect class="panel" width="640" height="660" rx="28"/><rect class="screen" x="15" y="15" width="610" height="630" rx="20"/>
+ <text x="40" y="55" class="phoneTitle">Pengaturan</text><text x="40" y="83" class="tiny">Atur sumber data, koneksi, dan simulasi</text>
+ <text x="40" y="115" class="label">SUMBER DATA &amp; KONEKSI</text>
+ <rect class="soft" x="35" y="128" width="275" height="55" rx="12"/><text x="53" y="153" class="value" font-size="16">Simulasi Offline</text><text x="53" y="173" class="tiny">aktif · DEMO</text>
+ <rect class="card" x="325" y="128" width="280" height="55" rx="12"/><text x="343" y="153" class="value" font-size="16">Backend API</text><text x="343" y="173" class="tiny">URL dan cek koneksi</text>
+ <rect class="card" x="35" y="196" width="570" height="52" rx="12"/><text x="52" y="218" class="tiny">URL BACKEND</text><text x="52" y="239" class="label">http://192.168.1.x:8000</text>
+ <text x="40" y="280" class="label">PROVISIONING ESP32</text>
+ <rect class="card" x="35" y="292" width="570" height="150" rx="14"/><text x="52" y="319" class="value">Wi-Fi perangkat</text>
+ <text x="52" y="346" class="label">SoftAP SmartNFT-Setup · 192.168.4.1</text>
+ <text x="52" y="374" class="label">Wi-Fi rumah  [••••••••••]</text><text x="52" y="400" class="label">Backend  [http://192.168.1.x:8000]</text>
+ <rect class="green" x="52" y="412" width="155" height="24" rx="12"/><text x="70" y="429" class="tiny white">Kirim konfigurasi</text>
+ <rect class="soft" x="35" y="457" width="570" height="75" rx="14"/><text x="52" y="484" class="label">MODE SIMULASI · interval 3 / 5 / 10 detik</text><text x="52" y="514" class="value" font-size="16">Skenario demo sensor</text>
+ <rect class="card" x="35" y="547" width="570" height="47" rx="12"/><text x="52" y="577" class="label">Reset simulasi                 Hapus riwayat</text>
+ <path d="M45 620 H595" stroke="#D8E2DA" stroke-width="2"/><text x="65" y="642" class="nav">Beranda</text><text x="205" y="642" class="nav">Monitoring</text><text x="365" y="642" class="nav">Riwayat</text><text x="500" y="642" class="nav">Pengaturan</text>
+</g>
+</svg>

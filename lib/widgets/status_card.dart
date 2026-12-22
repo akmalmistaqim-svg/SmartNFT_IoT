@@ -36,7 +36,7 @@ class StatusCard extends StatelessWidget {
       iconFg = AppColors.dangerText;
       titleColor = AppColors.dangerText;
       iconData = Icons.cloud_off_rounded;
-      labelText = 'Backend tidak terjangkau';
+      labelText = 'Server tidak terjangkau';
       descText = backendError!;
     } else if (isBackendWaiting) {
       cardBg = AppColors.warningCardBg;
@@ -45,9 +45,8 @@ class StatusCard extends StatelessWidget {
       iconFg = AppColors.warningText;
       titleColor = AppColors.warningText;
       iconData = Icons.hourglass_top_rounded;
-      labelText = 'Menunggu data ESP32';
-      descText =
-          'Backend terhubung, belum ada telemetri masuk dari perangkat ESP32.';
+      labelText = 'Menunggu ESP32';
+      descText = 'Server aktif, menunggu data pertama dari alat.';
     } else {
       labelText = status.label;
       descText = status.description;
@@ -181,14 +180,18 @@ class StatusCard extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Water sensor RAW',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.warningText,
+                  const Expanded(
+                    child: Text(
+                      'Level air RAW',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.warningText,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     '$rawWaterAdc ADC · Rendah',
                     style: const TextStyle(

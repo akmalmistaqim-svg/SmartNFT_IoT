@@ -2,13 +2,13 @@
 enum DataSourceMode {
   simulation(
     id: 'simulation',
-    label: 'Mode Simulasi Offline',
-    description: 'Data dibuat otomatis di perangkat (tanpa server / ESP32)',
+    label: 'Simulasi',
+    description: 'Data contoh offline di HP',
   ),
   backendApi(
     id: 'backend_api',
-    label: 'Mode Backend API / ESP32',
-    description: 'Mengambil telemetri & mengirim kontrol pompa ke server REST API lokal',
+    label: 'Perangkat (Wi-Fi)',
+    description: 'Terhubung ke server & ESP32',
   );
 
   final String id;

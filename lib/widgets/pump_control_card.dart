@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../models/sensor_data.dart';
 import '../theme/app_colors.dart';
 
@@ -13,6 +14,9 @@ class PumpControlCard extends StatelessWidget {
   final PumpDeviceState? pumpDeviceState;
   final bool? desiredPumpOn;
   final bool isSendingCommand;
+  final bool isPumpAckPending;
+  final bool isPumpAckTimedOut;
+  final bool isSimulatedAck;
 
   const PumpControlCard({
     super.key,
@@ -23,6 +27,9 @@ class PumpControlCard extends StatelessWidget {
     this.pumpDeviceState,
     this.desiredPumpOn,
     this.isSendingCommand = false,
+    this.isPumpAckPending = false,
+    this.isPumpAckTimedOut = false,
+    this.isSimulatedAck = false,
   });
 
   @override
@@ -31,14 +38,19 @@ class PumpControlCard extends StatelessWidget {
     final Color iconBg = pumpOn ? AppColors.primary : AppColors.chipInactive;
     final Color iconFg = pumpOn ? Colors.white : AppColors.textSecondary;
 
-    final String flowState = (pumpOn && flowLpm > 0.05) ? 'Terdeteksi' : 'Berhenti';
-    final String formattedFlow = flowLpm.toStringAsFixed(2).replaceAll('.', ',');
+    final String flowState = (pumpOn && flowLpm > 0.05)
+        ? 'Terdeteksi'
+        : 'Berhenti';
+    final String formattedFlow = flowLpm
+        .toStringAsFixed(2)
+        .replaceAll('.', ',');
 
     // Badge header pojok kanan atas kartu
     final _AckVisual ackVisual = _resolveAckVisual();
 
-    // Target perintah berikutnya pada tombol (pada backend mode mengikuti desiredPumpOn)
-    final bool controlIsOn = isBackendMode ? (desiredPumpOn ?? pumpOn) : pumpOn;
+    // Tampilan ON/OFF mengikuti state aktual terkonfirmasi, bukan target command.
+    final bool controlIsOn = pumpOn;
+    final bool commandBlocked = isSendingCommand || isPumpAckPending;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -76,18 +88,16 @@ class PumpControlCard extends StatelessWidget {
                     Text(
                       'KONTROL POMPA',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.6,
-                          ),
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.6,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       pumpLabel,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -119,7 +129,10 @@ class PumpControlCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.background,
                     borderRadius: BorderRadius.circular(12),
@@ -150,7 +163,10 @@ class PumpControlCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.background,
                     borderRadius: BorderRadius.circular(12),
@@ -184,7 +200,7 @@ class PumpControlCard extends StatelessWidget {
           ),
 
           // Panel konfirmasi / acknowledgement perangkat saat menggunakan Mode Backend API
-          if (isBackendMode) ...[
+          if (isBackendMode || isSimulatedAck) ...[
             const SizedBox(height: 12),
             _buildBackendAckPanel(ackVisual),
           ],
@@ -196,20 +212,23 @@ class PumpControlCard extends StatelessWidget {
             height: 52,
             child: controlIsOn
                 ? OutlinedButton.icon(
-                    onPressed: isSendingCommand ? null : onToggle,
+                    onPressed: commandBlocked ? null : onToggle,
                     icon: isSendingCommand
                         ? const SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.power_settings_new_rounded, size: 20),
+                        : const Icon(
+                            Icons.power_settings_new_rounded,
+                            size: 20,
+                          ),
                     label: Text(
                       isSendingCommand
-                          ? 'Mengirim perintah...'
-                          : isBackendMode
-                              ? 'Matikan Pompa (Kirim OFF)'
-                              : 'Matikan Pompa (Simulasi)',
+                          ? 'Mengirim...'
+                          : isPumpAckPending
+                          ? 'Menunggu respons...'
+                          : 'Matikan Pompa',
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.dangerText,
@@ -228,7 +247,7 @@ class PumpControlCard extends StatelessWidget {
                     ),
                   )
                 : ElevatedButton.icon(
-                    onPressed: isSendingCommand ? null : onToggle,
+                    onPressed: commandBlocked ? null : onToggle,
                     icon: isSendingCommand
                         ? const SizedBox(
                             width: 18,
@@ -238,13 +257,16 @@ class PumpControlCard extends StatelessWidget {
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.power_settings_new_rounded, size: 20),
+                        : const Icon(
+                            Icons.power_settings_new_rounded,
+                            size: 20,
+                          ),
                     label: Text(
                       isSendingCommand
-                          ? 'Mengirim perintah...'
-                          : isBackendMode
-                              ? 'Nyalakan Pompa (Kirim ON)'
-                              : 'Nyalakan Pompa (Simulasi)',
+                          ? 'Mengirim...'
+                          : isPumpAckPending
+                          ? 'Menunggu respons...'
+                          : 'Nyalakan Pompa',
                     ),
                     style: ElevatedButton.styleFrom(
                       foregroundColor: Colors.white,
@@ -262,28 +284,31 @@ class PumpControlCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Keterangan status kontrol fisik
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.info_outline_rounded,
-                size: 16,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _footerText(),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontSize: 12,
-                        height: 16 / 12,
-                        color: AppColors.textSecondary,
-                      ),
+          // Keterangan singkat hanya saat benar-benar diperlukan
+          if (_footerText() case final note?) ...[
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 15,
+                  color: AppColors.textSecondary,
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    note,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 12,
+                      height: 16 / 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -291,10 +316,31 @@ class PumpControlCard extends StatelessWidget {
 
   Widget _buildBackendAckPanel(_AckVisual ackVisual) {
     final state = pumpDeviceState ?? PumpDeviceState.idle();
-    final relayLabel = state.actualRelayState ??
-        (state.actualPumpOn == null
-            ? 'Belum dilaporkan'
-            : (state.actualPumpOn! ? 'RELAY_ON' : 'RELAY_OFF'));
+    final String statusTitle;
+    if (isPumpAckTimedOut && state.ackStatus == 'pending') {
+      statusTitle = 'Alat belum merespons';
+    } else {
+      statusTitle = switch (state.ackStatus) {
+        'pending' => 'Menunggu respons alat...',
+        'command_received' => 'Terkonfirmasi oleh alat',
+        'hardware_not_connected' => 'Relay belum terpasang',
+        'timeout' => 'Tidak ada respons alat',
+        'superseded' => 'Digantikan perintah baru',
+        'idle' => 'Siap dikontrol',
+        _ => state.ackStatus,
+      };
+    }
+
+    final String detailText;
+    if (state.actualPumpOn != null) {
+      detailText = 'Relay aktual: ${state.actualPumpOn! ? 'ON' : 'OFF'}';
+    } else if (state.ackStatus == 'timeout') {
+      detailText = 'Status alat terbaru: ${pumpOn ? 'ON' : 'OFF'}';
+    } else if (state.hasCommand) {
+      detailText = 'Perintah: ${state.desiredPumpState}';
+    } else {
+      detailText = 'Belum ada perintah';
+    }
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -303,74 +349,62 @@ class PumpControlCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: ackVisual.boxBorder, width: 1),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(ackVisual.icon, size: 16, color: ackVisual.pillFg),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Status Perangkat: ${state.ackStatus}',
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(ackVisual.icon, size: 16, color: ackVisual.pillFg),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  statusTitle,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: ackVisual.pillFg,
                   ),
                 ),
-              ),
-              Text(
-                state.hasCommand ? 'Perintah: ${state.desiredPumpState}' : 'Idle',
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                const SizedBox(height: 2),
+                Text(
+                  detailText,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Relay aktual: $relayLabel',
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              ],
             ),
           ),
-          if (state.note != null && state.note!.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(
-              state.note!,
-              style: const TextStyle(
-                fontSize: 11,
-                height: 15 / 11,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
 
-  String _footerText() {
+  String? _footerText() {
+    if (isSimulatedAck && isPumpAckTimedOut) {
+      return 'Simulasi timeout — status pompa tidak berubah.';
+    }
+    if (isSimulatedAck) {
+      return 'Simulasi menunggu respons selama 10 detik.';
+    }
     if (!isBackendMode) {
-      return 'Kontrol ini hanya simulasi dan belum terhubung ke pompa fisik.';
+      return 'Mode simulasi — tidak terhubung ke pompa fisik.';
     }
-    final state = pumpDeviceState;
-    if (state?.ackStatus == 'hardware_not_connected' ||
-        state?.hardwareConnected == false) {
-      return 'Perintah dikirim ke backend, namun relay/pompa fisik di ESP32 belum terpasang.';
+    if (isPumpAckTimedOut) {
+      return 'Coba lagi saat alat kembali online.';
     }
-    return 'Perintah dikirim ke backend (:8000) dan menunggu/mengikuti konfirmasi aktual ESP32.';
+    return null;
   }
 
   _AckVisual _resolveAckVisual() {
-    if (!isBackendMode) {
+    if (!isBackendMode && !isSimulatedAck) {
       return _AckVisual(
-        pillText: pumpOn ? 'Simulasi ON' : 'Simulasi OFF',
+        pillText: 'Simulasi',
         pillBg: pumpOn ? AppColors.primarySoft : AppColors.chipInactive,
         pillFg: pumpOn ? AppColors.primaryDark : AppColors.textSecondary,
         boxBg: AppColors.background,
@@ -380,10 +414,20 @@ class PumpControlCard extends StatelessWidget {
     }
 
     final ack = pumpDeviceState?.ackStatus ?? 'idle';
+    if (isPumpAckTimedOut && ack == 'pending') {
+      return const _AckVisual(
+        pillText: 'Timeout',
+        pillBg: AppColors.dangerBg,
+        pillFg: AppColors.dangerText,
+        boxBg: AppColors.dangerBg,
+        boxBorder: AppColors.danger,
+        icon: Icons.timer_off_rounded,
+      );
+    }
     switch (ack) {
       case 'pending':
         return const _AckVisual(
-          pillText: 'pending',
+          pillText: 'Menunggu',
           pillBg: AppColors.warningBg,
           pillFg: AppColors.warningText,
           boxBg: AppColors.warningCardBg,
@@ -392,7 +436,7 @@ class PumpControlCard extends StatelessWidget {
         );
       case 'hardware_not_connected':
         return const _AckVisual(
-          pillText: 'hw_not_connected',
+          pillText: 'Belum terpasang',
           pillBg: AppColors.warningBg,
           pillFg: AppColors.warningText,
           boxBg: AppColors.warningCardBg,
@@ -401,16 +445,34 @@ class PumpControlCard extends StatelessWidget {
         );
       case 'command_received':
         return _AckVisual(
-          pillText: 'command_received',
+          pillText: 'Terkonfirmasi',
           pillBg: pumpOn ? AppColors.primarySoft : AppColors.chipInactive,
           pillFg: pumpOn ? AppColors.primaryDark : AppColors.textPrimary,
           boxBg: AppColors.primarySoft,
           boxBorder: AppColors.secondary,
           icon: Icons.check_circle_rounded,
         );
+      case 'timeout':
+        return const _AckVisual(
+          pillText: 'Timeout',
+          pillBg: AppColors.dangerBg,
+          pillFg: AppColors.dangerText,
+          boxBg: AppColors.dangerBg,
+          boxBorder: AppColors.danger,
+          icon: Icons.timer_off_rounded,
+        );
+      case 'superseded':
+        return const _AckVisual(
+          pillText: 'Diganti',
+          pillBg: AppColors.chipInactive,
+          pillFg: AppColors.textSecondary,
+          boxBg: AppColors.background,
+          boxBorder: AppColors.cardBorder,
+          icon: Icons.swap_horiz_rounded,
+        );
       case 'idle':
         return const _AckVisual(
-          pillText: 'Safe OFF',
+          pillText: 'Siaga',
           pillBg: AppColors.chipInactive,
           pillFg: AppColors.textSecondary,
           boxBg: AppColors.background,

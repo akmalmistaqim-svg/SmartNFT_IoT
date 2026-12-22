@@ -84,11 +84,18 @@ class _MonitoringChartState extends State<MonitoringChart> {
       case MonitoringParam.water:
         return snap.waterTemperatureC;
       case MonitoringParam.tds:
-        return snap.tdsPpm;
+        return widget.isBackendMode
+            ? (snap.tdsRaw ?? 0).toDouble()
+            : snap.tdsPpm;
       case MonitoringParam.flow:
         return snap.flowLpm;
     }
   }
+
+  String get _selectedUnit =>
+      (widget.isBackendMode && _selectedParam == MonitoringParam.tds)
+      ? 'ADC'
+      : _selectedParam.unit;
 
   /// Menghasilkan 30 titik data simulasi yang konsisten dan mulus mengikuti parameter & range.
   List<double> _generateSimulatedSeries(
@@ -149,13 +156,21 @@ class _MonitoringChartState extends State<MonitoringChart> {
   Widget build(BuildContext context) {
     final bool isCurrentValid = widget.isBackendMode
         ? (widget.hasTelemetryData &&
-            widget.currentSnapshot.isSensorValid(_selectedParam.validityKey))
+              widget.currentSnapshot.isSensorValid(
+                _selectedParam.validityKey,
+              ) &&
+              (_selectedParam != MonitoringParam.tds ||
+                  widget.currentSnapshot.tdsRaw != null))
         : true;
 
     List<double> data;
     if (widget.isBackendMode) {
       data = widget.remoteHistory
-          .where((snap) => snap.isSensorValid(_selectedParam.validityKey))
+          .where(
+            (snap) =>
+                snap.isSensorValid(_selectedParam.validityKey) &&
+                (_selectedParam != MonitoringParam.tds || snap.tdsRaw != null),
+          )
           .map((snap) => _extractValue(snap, _selectedParam))
           .toList();
     } else {
@@ -182,9 +197,25 @@ class _MonitoringChartState extends State<MonitoringChart> {
         ? maxVal.toStringAsFixed(_selectedParam.decimals).replaceAll('.', ',')
         : '--';
 
+    final double effectiveMinY = _selectedParam.minY;
+    final double baseMaxY =
+        (widget.isBackendMode && _selectedParam == MonitoringParam.tds)
+        ? 4096.0
+        : _selectedParam.maxY;
+    final double effectiveMaxY = (_selectedParam == MonitoringParam.flow &&
+            hasChartPoints &&
+            maxVal > baseMaxY)
+        ? (((maxVal * 1.15) / 2.0).ceil() * 2.0).clamp(2.4, 200.0)
+        : (widget.isBackendMode &&
+                  _selectedParam == MonitoringParam.tds &&
+                  hasChartPoints)
+              ? (((maxVal * 1.25) / 500.0).ceil() * 500.0).clamp(500.0, 4096.0)
+              : baseMaxY;
+
     final spots = <FlSpot>[];
     for (int i = 0; i < data.length; i++) {
-      spots.add(FlSpot(i.toDouble(), data[i].clamp(_selectedParam.minY, _selectedParam.maxY)));
+      final raw = data[i].isFinite ? data[i] : effectiveMinY;
+      spots.add(FlSpot(i.toDouble(), raw.clamp(effectiveMinY, effectiveMaxY)));
     }
 
     return Container(
@@ -208,7 +239,7 @@ class _MonitoringChartState extends State<MonitoringChart> {
           const SizedBox(height: 2),
           Text(
             widget.isBackendMode
-                ? 'Menampilkan hingga 20 titik terakhir dari backend lokal'
+                ? '${data.length} titik terakhir'
                 : 'Pilih parameter dan rentang waktu',
             style: const TextStyle(
               fontSize: 12,
@@ -252,8 +283,8 @@ class _MonitoringChartState extends State<MonitoringChart> {
           ),
           const SizedBox(height: 12),
 
-          // Segment Selector Rentang Waktu (khusus Mode Simulasi) atau Pill Riwayat Backend
-          if (!widget.isBackendMode)
+          // Segment Selector Rentang Waktu (khusus Mode Simulasi)
+          if (!widget.isBackendMode) ...[
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
@@ -298,24 +329,9 @@ class _MonitoringChartState extends State<MonitoringChart> {
                   );
                 }).toList(),
               ),
-            )
-          else
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                'Sumber: Backend API (${data.length} titik valid)',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
-                ),
-              ),
             ),
-          const SizedBox(height: 16),
+            const SizedBox(height: 16),
+          ],
 
           // Nilai saat ini dari parameter terpilih
           Row(
@@ -323,14 +339,18 @@ class _MonitoringChartState extends State<MonitoringChart> {
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(
-                _selectedParam.label,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+              Expanded(
+                child: Text(
+                  _selectedParam.label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               RichText(
                 text: TextSpan(
                   style: const TextStyle(
@@ -342,7 +362,7 @@ class _MonitoringChartState extends State<MonitoringChart> {
                   children: [
                     TextSpan(text: formattedCurrent),
                     TextSpan(
-                      text: ' ${_selectedParam.unit}',
+                      text: ' $_selectedUnit',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -371,17 +391,18 @@ class _MonitoringChartState extends State<MonitoringChart> {
                   )
                 : LineChart(
                     LineChartData(
+                      clipData: const FlClipData.all(),
                       minX: 0,
                       maxX: (data.length > 1) ? (data.length - 1).toDouble() : 1,
-                      minY: _selectedParam.minY,
-                      maxY: _selectedParam.maxY,
+                      minY: effectiveMinY,
+                      maxY: effectiveMaxY,
                       gridData: FlGridData(
                         show: true,
                         drawVerticalLine: false,
                         horizontalInterval:
-                            (_selectedParam.maxY - _selectedParam.minY) / 2,
+                            (effectiveMaxY - effectiveMinY) / 2,
                         getDrawingHorizontalLine: (value) {
-                          if (value == _selectedParam.minY) {
+                          if (value == effectiveMinY) {
                             return const FlLine(
                               color: AppColors.cardBorder,
                               strokeWidth: 1,
@@ -406,7 +427,7 @@ class _MonitoringChartState extends State<MonitoringChart> {
                             showTitles: true,
                             reservedSize: 34,
                             interval:
-                                (_selectedParam.maxY - _selectedParam.minY) / 2,
+                                (effectiveMaxY - effectiveMinY) / 2,
                             getTitlesWidget: (value, meta) {
                               final rounded = value.round();
                               return Text(
@@ -466,7 +487,7 @@ class _MonitoringChartState extends State<MonitoringChart> {
                           getTooltipItems: (touchedSpots) {
                             return touchedSpots.map((spot) {
                               return LineTooltipItem(
-                                '${spot.y.toStringAsFixed(_selectedParam.decimals)} ${_selectedParam.unit}',
+                                '${spot.y.toStringAsFixed(_selectedParam.decimals)} $_selectedUnit',
                                 const TextStyle(
                                   color: Colors.white,
                                   fontSize: 12,
@@ -482,6 +503,7 @@ class _MonitoringChartState extends State<MonitoringChart> {
                           spots: spots,
                           isCurved: true,
                           curveSmoothness: 0.25,
+                          preventCurveOverShooting: true,
                           color: AppColors.primary,
                           barWidth: 2.5,
                           isStrokeCapRound: true,
@@ -526,46 +548,46 @@ class _MonitoringChartState extends State<MonitoringChart> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-
-          // Catatan sumber data grafik
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Icon(
-                Icons.info_outline_rounded,
-                size: 16,
-                color: AppColors.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _footerNote(),
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontSize: 12,
-                        height: 16 / 12,
-                        color: AppColors.textSecondary,
-                      ),
+          if (_footerNote() case final note?) ...[
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.info_outline_rounded,
+                  size: 15,
+                  color: AppColors.textSecondary,
                 ),
-              ),
-            ],
-          ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    note,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 12,
+                      height: 16 / 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
   }
 
-  String _footerNote() {
+  String? _footerNote() {
     if (!widget.isBackendMode) {
-      return 'Grafik memakai data simulasi lokal, bukan data real-time ESP32.';
+      return 'Data simulasi lokal.';
     }
     if (!widget.hasTelemetryData) {
-      return 'Menunggu pengiriman telemetri pertama dari ESP32 ke backend.';
+      return 'Menunggu data pertama dari ESP32.';
     }
     if (widget.currentSnapshot.isSimulated) {
-      return 'Data riwayat dari backend lokal (ESP32 masih dalam SIMULATION_MODE).';
+      return 'ESP32 masih dalam mode simulasi.';
     }
-    return 'Grafik menampilkan riwayat telemetri langsung dari ESP32 via backend lokal.';
+    return null;
   }
 
   Widget _buildStatTile(String label, String value) {

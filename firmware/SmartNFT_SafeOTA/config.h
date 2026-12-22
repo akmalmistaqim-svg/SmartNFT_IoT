@@ -12,29 +12,30 @@
 #define DEVICE_ID         "esp32-nft-01"
 
 // ---- 2. Jaringan Wi-Fi (WAJIB 2,4 GHz untuk ESP32) ----
-#define WIFI_SSID         "SRI ALDI"
-#define WIFI_PASS         "08APRIL2026"
+#define WIFI_SSID ""
+#define WIFI_PASS ""
 
 // ---- 3. Server Backend Lokal (FastAPI port 8000) ----
 // Gunakan IP LAN laptop dari perintah `ipconfig` (JANGAN localhost/127.0.0.1).
 // Pastikan tanpa garis miring di akhir.
-#define BACKEND_BASE            "http://192.168.1.16:8000"
+#define BACKEND_BASE ""
 #define TELEMETRY_INTERVAL_MS   3000UL   // Interval kirim POST /api/telemetry
 #define PUMP_POLL_INTERVAL_MS   2000UL   // Interval cek GET /api/pump/command
+#define DEVICE_CMD_POLL_INTERVAL_MS 4000UL // Interval cek perintah remote (SoftAP / OTA)
 #define WIFI_RETRY_INTERVAL_MS  10000UL  // Interval reconnect Wi-Fi non-blocking
 #define HTTP_TIMEOUT_MS         3000     // Timeout request backend agar loop tetap responsif
 
 // ---- 4. Server Pull OTA & Opsi Push OTA (Pertemuan 1–3) ----
 // Langkah A (server OTA lokal di port berbeda dari backend, mis. 8080):
 //   "http://192.168.1.16:8080"
-// Langkah B (HTTPS GitHub Pages / production):
-//   "https://<user>.github.io/<repo>"
-#define SERVER_BASE       "http://192.168.1.16:8080"
+// Langkah B (HTTPS GitHub Raw — Pull OTA jarak jauh tanpa backend laptop):
+//   "https://raw.githubusercontent.com/akmalmistaqim-svg/esp32-safeota/main"
+#define SERVER_BASE       "https://raw.githubusercontent.com/akmalmistaqim-svg/esp32-safeota/main"
 #define CHECK_INTERVAL_MS 60000UL  // Interval cek manifest Pull OTA
 
 // Push OTA opsional via ArduinoOTA di jaringan LAN (0 = nonaktif, 1 = aktif)
 #define ENABLE_PUSH_OTA   0
-#define OTA_PASSWORD      "ganti-password-kelompok"
+#define OTA_PASSWORD ""
 
 // ---- 5. Safe OTA Health Gate (Pertemuan 3) ----
 #define MAX_TRIAL_BOOTS   3
@@ -48,29 +49,26 @@
 // SIMULATION_MODE 1 = menghasilkan data sensor simulasi realistis ("isSimulated": true)
 //                     dan TIDAK menggerakkan relay pompa fisik.
 // SIMULATION_MODE 0 = membaca sensor fisik sesuai flag ENABLE_* di bawah.
-#define SIMULATION_MODE     0
+#define SIMULATION_MODE 0
 
 // Set 1 HANYA ketika modul relay + pompa DC + catu daya sudah dirangkai dengan aman.
-#define ACTUATOR_CONNECTED  0
+#define ACTUATOR_CONNECTED 1
 
 // Toggle modul sensor fisik (0 = nonaktif, 1 = aktif; butuh library masing-masing jika 1)
-#define ENABLE_DHT22        0
-#define ENABLE_DS18B20      0
-#define ENABLE_LCD_I2C      0
-#define ENABLE_TDS_SENSOR   0
-#define ENABLE_WATER_LEVEL  0
-#define ENABLE_FLOW_SENSOR  0
+#define ENABLE_DHT22        1
+#define ENABLE_DS18B20      1
+#define ENABLE_LCD_I2C      1
+#define ENABLE_TDS_SENSOR   1
+#define ENABLE_WATER_LEVEL  1
+#define ENABLE_FLOW_SENSOR  1
 
 // ---- 7. Peta Pin ESP32 (Sesuai Dokumentasi Sistem) ----
 #define PIN_RELAY_POMPA   26  // Output kontrol modul relay pompa
 #define PIN_FLOW_SENSOR   32  // Input pulsa/interrupt YF-S201 (maks 3,3V!)
 #define PIN_DHT22          4  // Data digital DHT22
 #define PIN_DS18B20        5  // OneWire DS18B20 (pasang pull-up 4,7 kOhm ke 3V3)
-// PERINGATAN HARDWARE ESP32: GPIO27 termasuk kanal ADC2 (ADC2_CH7).
-// Pada ESP32, pembacaan analog ADC2 sering gagal/0 saat Wi-Fi aktif.
-// Pin dipertahankan GPIO27 sesuai dokumen; saat uji sensor analog riil bersama Wi-Fi,
-// pertimbangkan memindahkan kabel AO Water Level ke pin ADC1 bebas (mis. GPIO33/GPIO34) setelah disetujui.
-#define PIN_WATER_LEVEL   27  // Input analog Water Level Sensor (maks 3,3V!)
+// GPIO34 adalah ADC1 input-only, sehingga pembacaan water-level tetap tersedia saat Wi-Fi aktif.
+#define PIN_WATER_LEVEL 34  // ADC1 input-only; aman saat Wi-Fi aktif
 #define PIN_TDS           35  // Input analog TDS V1.0 (ADC1 input-only, maks 3,3V!)
 
 #define I2C_SDA           21  // I2C SDA LCD 16x2
@@ -81,7 +79,7 @@
 // Sesuaikan dengan jumper/karakteristik modul relay 5V optocoupler:
 // 1 = Active LOW (LOW menyalakan relay, HIGH mematikan relay)
 // 0 = Active HIGH (HIGH menyalakan relay, LOW mematikan relay)
-#define RELAY_ACTIVE_LOW  1
+#define RELAY_ACTIVE_LOW 0
 
 #if RELAY_ACTIVE_LOW
   #define RELAY_ON  LOW
@@ -97,3 +95,23 @@
 #define WATER_LOW_RAW_THRESHOLD  1000     // Batas demo sementara sebelum kalibrasi fisik
 #define TDS_VREF                 3.3f
 #define ADC_RESOLUTION_MAX       4095.0f
+#define SETUP_AP_SSID "SmartNFT-Setup"
+#define SETUP_AP_PASSWORD "smartnftsetup"
+#define SETUP_AP_TIMEOUT_MS 60000UL
+#define REMOTE_SETUP_AP_TIMEOUT_MS 180000UL
+#define WIFI_BOOT_CONNECT_TIMEOUT_MS 15000UL
+#define WIFI_MAX_RETRIES_BEFORE_AP 3
+
+// Tombol fisik BOOT (GPIO0) untuk masuk mode SmartNFT-Setup kapan saja (tekan tahan 3 detik)
+#define PIN_SETUP_BUTTON 0
+#define SETUP_BUTTON_HOLD_MS 3000UL
+
+// Auto-discovery IP backend via UDP broadcast (port 42100) + fallback subnet scan port 8000
+#define ENABLE_AUTO_DISCOVERY 1
+#define DISCOVERY_UDP_PORT 42100
+#define BACKEND_PORT 8000
+#define FLOW_NO_PULSE_SUSPECT_MS 10000UL
+#define SENSOR_INVALID_LIMIT 3
+#ifndef DEVICE_TOKEN
+#define DEVICE_TOKEN ""
+#endif

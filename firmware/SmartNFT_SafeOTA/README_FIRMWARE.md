@@ -1,74 +1,71 @@
 # Firmware ESP32 — SmartNFT_SafeOTA
 
-Sketch terpadu yang menggabungkan sistem pemantauan & kontrol pompa **Smart NFT Hidroponik** dengan mekanisme **Safe OTA (Pertemuan 3)** dari `kode_praktikum_ota/kode/P3_SafeOTA/`.
+Sketch integrasi untuk monitoring Smart NFT, konfigurasi Wi-Fi melalui SoftAP + NVS, telemetry, deteksi status sensor, kontrol pompa dengan ACK, LCD lokal empat halaman, dan Safe OTA. Firmware memakai simulator secara default agar dapat diuji lewat laptop tanpa menggerakkan relay.
 
----
+## Berkas dan konfigurasi
 
-## 1. Struktur File
+- SmartNFT_SafeOTA.ino — loop perangkat, SoftAP, pembacaan sensor, backend, pompa, LCD, dan Safe OTA.
+- config.h — pin dan flag default.
+- config_local.example.h — contoh override token; salin menjadi config_local.h hanya jika memakai autentikasi. File lokal diabaikan Git.
+- root_ca.h — trust root untuk Pull OTA HTTPS.
 
-```text
-firmware/SmartNFT_SafeOTA/
-├── SmartNFT_SafeOTA.ino   # Kode utama ESP32 (Safe OTA + telemetri + kontrol pompa)
-├── config.h               # Konfigurasi Wi-Fi, IP backend, pinout, relay, dan mode simulasi
-├── root_ca.h              # Sertifikat Root CA untuk Pull OTA HTTPS (Langkah B)
-└── README_FIRMWARE.md     # Panduan kompilasi, konfigurasi, dan uji bertahap
-```
+Pilih ESP32 Dev Module, core ESP32 Espressif 3.x, dan partisi yang mendukung dua slot OTA (misalnya Default 4MB with spiffs). ArduinoJson 7.x diperlukan. Library DHT, OneWire/DallasTemperature, dan LiquidCrystal_I2C dibutuhkan bila sensor/LCD fisik diaktifkan.
 
----
+## Pin utama
 
-## 2. Pengaturan Wajib Arduino IDE 2.x
+| Komponen | GPIO | Catatan |
+|---|---:|---|
+| Relay pompa | 26 | RELAY_ACTIVE_LOW 0: HIGH = ON, LOW = OFF |
+| Flow YF-S201 | 32 | Pulsa interrupt; sinyal maksimum 3,3 V |
+| DHT22 | 4 | Data digital |
+| DS18B20 | 5 | OneWire, pull-up 4,7 kΩ ke 3V3 |
+| Water Level | 34 | ADC1 input-only; nilai dilaporkan RAW |
+| TDS | 35 | ADC1 input-only; tegangan AO maksimum 3,3 V |
+| LCD I2C SDA/SCL | 21 / 22 | Alamat 0x27 |
+| Tombol BOOT (Setup) | 0 | Tahan 3 detik untuk membuka Wi-Fi `SmartNFT-Setup` kapan saja |
 
-Merujuk `kode_praktikum_ota/kode/README.txt`:
-- **Board:** `ESP32 Dev Module` (core `esp32 by Espressif 3.x`)
-- **Partition Scheme:** **`Default 4MB with spiffs`** *(JANGAN memilih `Huge APP (No OTA)` karena menghilangkan partisi OTA kedua)*
-- **Library Wajib (Library Manager):**
-  - `ArduinoJson` oleh Benoit Blanchon **versi 7.x**
-- **Library Opsional (hanya diperlukan bila mengaktifkan `ENABLE_* 1` pada `config.h`):**
-  - `DHT sensor library` (jika `ENABLE_DHT22 1`)
-  - `OneWire` + `DallasTemperature` (jika `ENABLE_DS18B20 1`)
-  - `LiquidCrystal_I2C` (jika `ENABLE_LCD_I2C 1`)
+GPIO34 dipilih agar pembacaan analog water-level tetap dapat digunakan saat Wi-Fi aktif. Jangan menghubungkan keluaran analog di atas 3,3 V ke pin ESP32.
 
----
+## Mode laptop-first dan aktivasi hardware
 
-## 3. Peta Pin ESP32 & Catatan Hardware Penting
+Nilai awal di config.h adalah SIMULATION_MODE 1, ACTUATOR_CONNECTED 0, seluruh ENABLE_* 0, RELAY_ACTIVE_LOW 0, dan Push OTA nonaktif. Artinya relay fisik tidak dijalankan; sensor/LCD juga belum dibaca sampai flag dan wiring terkait diaktifkan. Ubah flag hanya setelah komponen dan catu dayanya siap. FLOW_PULSES_PER_LITER masih nilai awal dan harus dikalibrasi pada instalasi nyata.
 
-| Komponen | Pin | Catatan |
-| :--- | :--- | :--- |
-| Relay Pompa | `GPIO26` | Output aman saat boot/OTA/rollback (`RELAY_OFF`) via `RELAY_ACTIVE_LOW` |
-| Flow Sensor YF-S201 | `GPIO32` | Interrupt non-blocking (`IRAM_ATTR`), pastikan level sinyal maks 3,3V |
-| DHT22 | `GPIO4` | Data digital |
-| DS18B20 | `GPIO5` | OneWire + resistor pull-up 4,7 kΩ ke `3V3` |
-| Water Level Sensor | `GPIO27` | Analog RAW; **lihat catatan konflik ADC2 di bawah** |
-| TDS V1.0 | `GPIO35` | Analog input-only (`ADC1`), pastikan AO $\le 3,3\text{V}$ |
-| LCD 16×2 I2C | `GPIO21` / `GPIO22` | SDA `21`, SCL `22`, alamat `0x27` |
+Safe OTA tetap memakai Pull OTA dan health gate/rollback yang sudah ada. Saat boot, pemasangan OTA, dan rollback, firmware masuk ke safe state relay OFF. Push OTA ArduinoOTA opsional dan tetap nonaktif.
 
-> **Peringatan Penting GPIO27 (ADC2 vs Wi-Fi ESP32):**  
-> `GPIO27` pada ESP32 terletak pada kanal **ADC2 (`ADC2_CH7`)**. Secara desain chip ESP32, pembacaan `analogRead(27)` dapat gagal atau menghasilkan nilai `0` ketika modul Wi-Fi sedang aktif. Pin tetap dipertahankan `27` sesuai dokumentasi proyek; pada tahap perakitan sensor analog fisik bersama Wi-Fi nanti, disarankan memindahkan kabel AO Water Level ke pin **ADC1** bebas (misalnya `GPIO33` atau `GPIO34`) setelah konfirmasi perubahan wiring.
+## Setup Wi-Fi dengan SoftAP
 
----
+Saat SSID belum tersimpan atau koneksi Wi-Fi gagal, ESP32 membuka:
 
-## 4. Langkah Uji Tahap Laptop-First (USB Tanpa Relay/Pompa)
+- SSID: SmartNFT-Setup
+- Password: smartnftsetup
+- IP: 192.168.4.1
+- Halaman setup: http://192.168.4.1/
 
-1. Jalankan backend lokal terlebih dahulu (`python backend/main.py`) dan catat IPv4 Wi-Fi laptop dari `ipconfig`.
-2. Buka `firmware/SmartNFT_SafeOTA/config.h` dan sesuaikan:
-   - `WIFI_SSID` & `WIFI_PASS` (Wi-Fi 2,4 GHz yang sama dengan laptop).
-   - `BACKEND_BASE` dengan IP LAN laptop, misalnya `"http://192.168.1.15:8000"`.
-   - `SERVER_BASE` untuk Pull OTA, misalnya `"http://192.168.1.15:8080"` *(gunakan port selain `8000` jika dijalankan bersamaan di laptop yang sama)*.
-   - Biarkan `SIMULATION_MODE 1`, `ACTUATOR_CONNECTED 0`, dan `HEALTH_I2C_ADDR 0x00`.
-3. Upload sketch melalui USB ke ESP32 dan buka **Serial Monitor** (`115200 baud`).
-4. Verifikasi di Serial Monitor:
-   - ESP32 terhubung ke Wi-Fi dan menampilkan IP ESP32.
-   - Setiap 3 detik muncul `[Telemetry] OK (200) sim=1 ...`.
-   - Kirim perintah pompa lewat Swagger `http://localhost:8000/docs` (`POST /api/pump/command` dengan `{"desiredPumpState": "ON"}`).
-   - Dalam $\le 2$ detik di Serial Monitor akan muncul `[PumpACK] commandId=... -> hardware_not_connected (pumpOn=0, hw=0)` dan `GPIO26` tetap pada kondisi `RELAY_OFF`.
+1. Hubungkan HP/laptop ke SSID tersebut; tetap gunakan jaringan walau OS mengatakan “tanpa internet”.
+2. Buka halaman setup, masukkan SSID/password Wi-Fi 2,4 GHz dan URL backend LAN, misalnya http://192.168.1.15:8000.
+3. ESP32 menyimpan SSID, password, dan backend di namespace NVS smartnft, lalu mencoba koneksi. Pantau GET /api/config/status.
+4. Setelah Wi-Fi berstatus connected, app atau halaman setup dapat meminta `POST /api/config/finish` (mendukung `{"allowDeferredConnect":true}` untuk alur Hotspot HP agar AP langsung ditutup sebelum HP mengaktifkan Hotspot kembali). AP juga otomatis ditutup 60 detik setelah koneksi sukses.
+5. Jika IP backend berubah karena DHCP Hotspot HP, ESP32 mendengarkan beacon UDP port 42100 (plus pemindaian fallback port 8000 pada subnet `/24`) dan memperbarui `backendBaseUrl` ke NVS secara otomatis.
+6. Untuk reset/membuka ulang `SmartNFT-Setup`, gunakan tombol **Buka SmartNFT-Setup Tanpa Tekan Tombol** di aplikasi HP (melalui backend `POST /api/device/command`), kirim `POST /api/config/reset`, tekan `w` pada Serial Monitor 115200 baud, atau tahan tombol fisik BOOT (GPIO0) selama 3 detik.
+7. Untuk cek/pasang Pull OTA tanpa buka panel box, gunakan tombol **Cek & Pasang Update OTA** di aplikasi HP; secara default jika `SERVER_BASE` bukan `https://...`, firmware otomatis memakai `<backendBaseUrl>/ota` dari `backend/ota/`.
 
----
+Endpoint lokal: `GET /api/config/status`, `GET /api/config/scan`, `POST /api/config`, `POST /api/config/finish`, dan `POST /api/config/reset`. Payload konfigurasi berbentuk `{"ssid":"...","password":"...","backendBaseUrl":"http://IP-LAPTOP:8000"}` (`backendBaseUrl` opsional saat `ENABLE_AUTO_DISCOVERY 1`). Password Wi-Fi disimpan di NVS ESP32, dikirim hanya saat konfigurasi, dan tidak dicetak ke Serial.
 
-## 5. Pengujian Safe OTA
+## LCD lokal
 
-1. Naikkan `FW_VERSION` (misalnya `"1.0.1"`), pilih **Sketch → Export Compiled Binary**, dan terbitkan file `.ino.bin` menggunakan `kode_praktikum_ota/kode/tools/publish_fw.py` ke folder server OTA lokal (`python -m http.server 8080 --directory server_root`).
-2. Ketik `u` di Serial Monitor untuk memicu cek manifest seketika (atau tunggu `CHECK_INTERVAL_MS`).
-3. Uji skenario modul praktikum:
-   - Pastikan saat OTA mulai (`installFirmware`), `enterSafeState()` mengunci `GPIO26` ke `RELAY_OFF`.
-   - Uji `FAULT_MODE 1` (simulasi health check gagal) dan `FAULT_MODE 2` (simulasi crash boot $> 3$ kali) untuk memverifikasi blacklist di EEPROM dan rollback otomatis ke versi `stable`.
-4. Untuk HTTPS (Langkah B), tempel sertifikat Root CA asli pada `root_ca.h` dan ganti `SERVER_BASE` ke URL `https://...` (tanpa `setInsecure()`).
+Jika LCD I2C diaktifkan, empat halaman berputar lokal setiap 2,5 detik tanpa bergantung koneksi backend:
+
+1. Suhu dan kelembapan DHT22.
+2. Suhu air DS18B20 dan status pompa.
+3. TDS RAW ADC dan tegangan.
+4. Water Level RAW dan flow.
+
+## Sensor dan kontrol pompa
+
+Sensor digital menandai bacaan invalid setelah tiga pembacaan gagal, kemudian mengeluarkan status disconnected; setelah bacaan pulih status dapat menjadi recovering sebelum normal. TDS/Water Level mengirim ADC RAW + status validitas; angka nol tidak otomatis berarti sensor putus. Flow 0 saat pompa OFF adalah normal. Jika pompa ON tanpa pulsa, flow memberi peringatan suspected_disconnected setelah 10 detik dan tetap pada status peringatan itu sampai ada pulsa/validasi lain; ketiadaan pulsa saja tidak membuktikan kabel sensor putus.
+
+Backend membuat command pompa berstatus pending; firmware mengambilnya, menentukan kondisi hardware/relay, lalu mengirim ACK aktual. UI mempertahankan status ON/OFF terakhir sampai nilai aktual diterima atau ACK timeout.
+
+## Pemeriksaan lokal
+
+Jalankan backend dan suite Flutter dari root project sesuai README backend/root Flutter. Firmware harus diverifikasi compile dan diuji dengan ESP32 fisik melalui Arduino IDE/CLI sebelum mengaktifkan SIMULATION_MODE 0 atau ACTUATOR_CONNECTED 1.

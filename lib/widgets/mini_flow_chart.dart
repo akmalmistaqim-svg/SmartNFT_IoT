@@ -16,7 +16,7 @@ class MiniFlowChart extends StatelessWidget {
     required this.flowHistory,
     required this.currentFlow,
     required this.onSeeMonitoring,
-    this.subtitle = 'Data simulasi · 1 titik tiap 3 detik',
+    this.subtitle = 'Simulasi · tiap 3 dtk',
     this.hasData = true,
   });
 
@@ -26,10 +26,25 @@ class MiniFlowChart extends StatelessWidget {
         ? currentFlow.toStringAsFixed(2).replaceAll('.', ',')
         : '--';
 
+    double maxFlow = 0.0;
+    if (hasData && flowHistory.isNotEmpty) {
+      for (final value in flowHistory) {
+        if (value.isFinite && value > maxFlow) {
+          maxFlow = value;
+        }
+      }
+    }
+    final double topTick = maxFlow <= 2.0
+        ? 2.0
+        : (((maxFlow * 1.15) / 2.0).ceil() * 2.0).clamp(2.0, 200.0);
+    final double chartMaxY = maxFlow <= 2.0 ? 2.2 : topTick;
+    final double yInterval = topTick / 2.0;
+
     final spots = <FlSpot>[];
     if (hasData && flowHistory.isNotEmpty) {
       for (int i = 0; i < flowHistory.length; i++) {
-        spots.add(FlSpot(i.toDouble(), flowHistory[i]));
+        final raw = flowHistory[i].isFinite ? flowHistory[i] : 0.0;
+        spots.add(FlSpot(i.toDouble(), raw.clamp(0.0, chartMaxY)));
       }
     }
 
@@ -102,7 +117,7 @@ class MiniFlowChart extends StatelessWidget {
             child: spots.isEmpty
                 ? const Center(
                     child: Text(
-                      'Belum ada data aliran untuk ditampilkan',
+                      'Belum ada data aliran',
                       style: TextStyle(
                         fontSize: 13,
                         color: AppColors.textSecondary,
@@ -111,16 +126,17 @@ class MiniFlowChart extends StatelessWidget {
                   )
                 : LineChart(
                     LineChartData(
+                      clipData: const FlClipData.all(),
                       minX: 0,
                       maxX: (spots.length > 1)
                           ? (spots.length - 1).toDouble()
                           : 1,
                       minY: 0,
-                      maxY: 2.2,
+                      maxY: chartMaxY,
                       gridData: FlGridData(
                         show: true,
                         drawVerticalLine: false,
-                        horizontalInterval: 1.0,
+                        horizontalInterval: yInterval,
                         getDrawingHorizontalLine: (value) {
                           if (value == 0) {
                             return const FlLine(
@@ -145,13 +161,18 @@ class MiniFlowChart extends StatelessWidget {
                         leftTitles: AxisTitles(
                           sideTitles: SideTitles(
                             showTitles: true,
-                            reservedSize: 28,
-                            interval: 1.0,
+                            reservedSize: topTick >= 10 ? 34 : 28,
+                            interval: yInterval,
                             getTitlesWidget: (value, meta) {
                               String text = '';
-                              if (value == 2.0) text = '2,0';
-                              if (value == 1.0) text = '1,0';
-                              if (value == 0.0) text = '0';
+                              if (value.abs() < 0.01) {
+                                text = '0';
+                              } else if ((value - yInterval).abs() < 0.01 ||
+                                  (value - topTick).abs() < 0.01) {
+                                text = value
+                                    .toStringAsFixed(topTick >= 10 ? 0 : 1)
+                                    .replaceAll('.', ',');
+                              }
                               return Text(
                                 text,
                                 style: const TextStyle(
@@ -197,6 +218,7 @@ class MiniFlowChart extends StatelessWidget {
                           spots: spots,
                           isCurved: true,
                           curveSmoothness: 0.25,
+                          preventCurveOverShooting: true,
                           color: AppColors.primary,
                           barWidth: 2.5,
                           isStrokeCapRound: true,
@@ -230,8 +252,14 @@ class MiniFlowChart extends StatelessWidget {
               ),
               child: const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Lihat Monitoring'),
+                  Flexible(
+                    child: Text(
+                      'Lihat Monitoring',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   SizedBox(width: 6),
                   Icon(Icons.chevron_right_rounded, size: 18),
                 ],

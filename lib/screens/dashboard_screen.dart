@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../models/sensor_data.dart';
 import '../models/simulation_scenario.dart';
 import '../providers/hydroponic_provider.dart';
@@ -20,11 +21,7 @@ class DashboardScreen extends StatelessWidget {
   final Function(int)? onNavigateTab;
   final ScrollController? scrollController;
 
-  const DashboardScreen({
-    super.key,
-    this.onNavigateTab,
-    this.scrollController,
-  });
+  const DashboardScreen({super.key, this.onNavigateTab, this.scrollController});
 
   @override
   Widget build(BuildContext context) {
@@ -38,21 +35,17 @@ class DashboardScreen extends StatelessWidget {
             : snapshot.timestamp;
         final timeString = DateFormat('HH:mm:ss').format(timeRef);
 
-        final bool isLowWater = isBackend
-            ? (hasData &&
-                snapshot.isSensorValid('waterLevel') &&
-                snapshot.systemStatus == SystemStatus.needCheck)
-            : provider.scenario == SimulationScenario.lowWater;
+        // Klasifikasi air hanya ada pada skenario simulasi yang diberi label DEMO.
+        final bool isLowWater =
+            !isBackend && provider.scenario == SimulationScenario.lowWater;
 
-        final bool effectivePumpOn = isBackend
-            ? (provider.pumpDeviceState.actualPumpOn ??
-                (hasData ? snapshot.pumpOn : false))
-            : provider.pumpOn;
+        // Perubahan dari perintah pompa hanya mengikuti ACK ESP32.
+        final bool effectivePumpOn = provider.pumpOn;
 
         final bool isNoFlow = isBackend
             ? (hasData && snapshot.systemStatus == SystemStatus.flowError)
             : (provider.scenario == SimulationScenario.noFlow ||
-                (provider.pumpOn && snapshot.flowLpm == 0.0));
+                  (provider.pumpOn && snapshot.flowLpm == 0.0));
 
         final recentActivities = provider.allHistory.take(3).toList();
 
@@ -62,6 +55,7 @@ class DashboardScreen extends StatelessWidget {
         final bool tdsValid = hasData && snapshot.isSensorValid('tds');
         final bool levelValid = hasData && snapshot.isSensorValid('waterLevel');
         final bool flowValid = hasData && snapshot.isSensorValid('flow');
+        final tdsVoltageText = snapshot.tdsVoltage?.toStringAsFixed(3);
 
         return Scaffold(
           body: SafeArea(
@@ -80,11 +74,12 @@ class DashboardScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const SizedBox(height: 8),
-
-                        // 2. Banner Penanda Mode Aktif
-                        _buildModeBanner(provider),
-                        const SizedBox(height: 16),
+                        // 2. Banner Penanda (disembunyikan saat perangkat asli terhubung normal)
+                        if (_buildModeBanner(provider) case final banner?) ...[
+                          const SizedBox(height: 8),
+                          banner,
+                        ],
+                        const SizedBox(height: 12),
 
                         // 3. Salam & Waktu Update
                         Column(
@@ -92,25 +87,13 @@ class DashboardScreen extends StatelessWidget {
                           children: [
                             Text(
                               'Selamat datang',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineMedium
+                              style: Theme.of(context).textTheme.headlineMedium
                                   ?.copyWith(
-                                    fontSize: 24,
+                                    fontSize: 22,
                                     fontWeight: FontWeight.w700,
                                   ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              'Pantau kondisi hidroponikmu hari ini',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyLarge
-                                  ?.copyWith(
-                                    color: AppColors.textSecondary,
-                                  ),
-                            ),
-                            const SizedBox(height: 6),
                             Row(
                               children: [
                                 const Icon(
@@ -121,13 +104,13 @@ class DashboardScreen extends StatelessWidget {
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
-                                    isBackend
-                                        ? 'Sinkronisasi $timeString · tiap ${provider.intervalSeconds} detik'
-                                        : 'Diperbarui $timeString · tiap ${provider.intervalSeconds} detik',
+                                    'Diperbarui $timeString · tiap ${provider.intervalSeconds} dtk',
                                     style: const TextStyle(
                                       fontSize: 12,
                                       color: AppColors.textSecondary,
-                                      fontFeatures: [FontFeature.tabularFigures()],
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -140,13 +123,16 @@ class DashboardScreen extends StatelessWidget {
                         // 4. Kartu Status Sistem
                         StatusCard(
                           status: snapshot.systemStatus,
-                          rawWaterAdc:
-                              isLowWater ? snapshot.waterSensorRaw : null,
-                          isBackendWaiting: isBackend &&
+                          rawWaterAdc: isLowWater
+                              ? snapshot.waterSensorRaw
+                              : null,
+                          isBackendWaiting:
+                              isBackend &&
                               provider.backendError == null &&
                               !hasData,
-                          backendError:
-                              isBackend ? provider.backendError : null,
+                          backendError: isBackend
+                              ? provider.backendError
+                              : null,
                         ),
                         const SizedBox(height: 16),
 
@@ -156,11 +142,21 @@ class DashboardScreen extends StatelessWidget {
                           flowLpm: flowValid ? snapshot.flowLpm : 0.0,
                           isBackendMode: isBackend,
                           pumpDeviceState:
-                              isBackend ? provider.pumpDeviceState : null,
+                              isBackend ||
+                                  provider.scenario ==
+                                      SimulationScenario.ackTimeout
+                              ? provider.pumpDeviceState
+                              : null,
                           desiredPumpOn: isBackend
                               ? provider.effectivePumpControlState
                               : null,
                           isSendingCommand: provider.isSendingPumpCommand,
+                          isPumpAckPending: provider.isPumpAckPending,
+                          isPumpAckTimedOut: provider.isPumpAckTimedOut,
+                          isSimulatedAck:
+                              !isBackend &&
+                              provider.scenario ==
+                                  SimulationScenario.ackTimeout,
                           onToggle: () async {
                             final msg = await provider.togglePump();
                             if (context.mounted && msg.isNotEmpty) {
@@ -195,16 +191,18 @@ class DashboardScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Ringkasan sensor',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                            Expanded(
+                              child: Text(
+                                'Ringkasan sensor',
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             InkWell(
                               onTap: () => onNavigateTab?.call(1),
                               borderRadius: BorderRadius.circular(8),
@@ -248,7 +246,7 @@ class DashboardScreen extends StatelessWidget {
                               physics: const NeverScrollableScrollPhysics(),
                               crossAxisSpacing: 12,
                               mainAxisSpacing: 12,
-                              childAspectRatio: isSmallScreen ? 2.8 : 1.22,
+                              childAspectRatio: isSmallScreen ? 2.3 : 1.08,
                               children: [
                                 // 1. Suhu Udara
                                 SensorCard(
@@ -256,8 +254,8 @@ class DashboardScreen extends StatelessWidget {
                                   title: 'Suhu udara',
                                   value: airValid
                                       ? snapshot.airTemperatureC
-                                          .toStringAsFixed(1)
-                                          .replaceAll('.', ',')
+                                            .toStringAsFixed(1)
+                                            .replaceAll('.', ',')
                                       : '--',
                                   unit: '°C',
                                   note: _sensorNote(
@@ -265,6 +263,7 @@ class DashboardScreen extends StatelessWidget {
                                     hasData,
                                     airValid,
                                     snapshot.isSimulated,
+                                    snapshot.sensorStatus('dht22'),
                                   ),
                                 ),
 
@@ -274,7 +273,7 @@ class DashboardScreen extends StatelessWidget {
                                   title: 'Kelembapan',
                                   value: airValid
                                       ? snapshot.humidityPercent
-                                          .toStringAsFixed(0)
+                                            .toStringAsFixed(0)
                                       : '--',
                                   unit: '%',
                                   note: _sensorNote(
@@ -282,6 +281,7 @@ class DashboardScreen extends StatelessWidget {
                                     hasData,
                                     airValid,
                                     snapshot.isSimulated,
+                                    snapshot.sensorStatus('dht22'),
                                   ),
                                 ),
 
@@ -293,8 +293,8 @@ class DashboardScreen extends StatelessWidget {
                                   title: 'Suhu air',
                                   value: waterValid
                                       ? snapshot.waterTemperatureC
-                                          .toStringAsFixed(1)
-                                          .replaceAll('.', ',')
+                                            .toStringAsFixed(1)
+                                            .replaceAll('.', ',')
                                       : '--',
                                   unit: '°C',
                                   note: _sensorNote(
@@ -302,88 +302,54 @@ class DashboardScreen extends StatelessWidget {
                                     hasData,
                                     waterValid,
                                     snapshot.isSimulated,
+                                    snapshot.sensorStatus('ds18b20'),
                                   ),
                                 ),
 
-                                // 4. TDS
+                                // 4. TDS RAW, tanpa konversi PPM
                                 SensorCard(
                                   icon: Icons.science_rounded,
                                   title: 'TDS',
-                                  value: tdsValid
-                                      ? snapshot.tdsPpm.toStringAsFixed(0)
-                                      : '--',
-                                  unit: 'ppm',
-                                  note: _sensorNote(
-                                    'TDS Meter',
-                                    hasData,
-                                    tdsValid,
-                                    snapshot.isSimulated,
-                                  ),
-                                ),
-
-                                // 5. Air Tandon (RAW ADC)
-                                SensorCard(
-                                  icon: Icons.propane_tank_rounded,
-                                  iconBg: isLowWater
-                                      ? AppColors.warningBg
-                                      : AppColors.waterSoft,
-                                  iconFg: isLowWater
-                                      ? AppColors.warningText
-                                      : AppColors.waterAccent,
-                                  isWarning: isLowWater,
-                                  title: 'Air tandon',
-                                  value: levelValid
-                                      ? NumberFormat('#,###', 'id_ID')
-                                          .format(snapshot.waterSensorRaw)
+                                  value: tdsValid && snapshot.tdsRaw != null
+                                      ? NumberFormat(
+                                          '#,###',
+                                          'id_ID',
+                                        ).format(snapshot.tdsRaw)
                                       : '--',
                                   unit: 'ADC',
-                                  note: hasData
-                                      ? snapshot.waterLevelStatus
-                                      : 'Belum ada data',
-                                  badgeWidget: levelValid
-                                      ? Container(
-                                          height: 22,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: isLowWater
-                                                ? AppColors.warningBg
-                                                : AppColors.primarySoft,
-                                            borderRadius:
-                                                BorderRadius.circular(999),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Icon(
-                                                isLowWater
-                                                    ? Icons.warning_rounded
-                                                    : Icons.circle,
-                                                size: isLowWater ? 12 : 6,
-                                                color: isLowWater
-                                                    ? AppColors.warningText
-                                                    : AppColors.success,
-                                              ),
-                                              const SizedBox(width: 4),
-                                              Flexible(
-                                                child: Text(
-                                                  snapshot.waterLevelStatus,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w600,
-                                                    color: isLowWater
-                                                        ? AppColors.warningText
-                                                        : AppColors.primaryDark,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        )
-                                      : null,
+                                  note: tdsValid && tdsVoltageText != null
+                                      ? '$tdsVoltageText V · RAW'
+                                      : _sensorNote(
+                                          'TDS',
+                                          hasData,
+                                          tdsValid,
+                                          snapshot.isSimulated,
+                                          snapshot.sensorStatus('tds'),
+                                        ),
+                                ),
+
+                                // 5. Water Level ADC RAW tanpa persen/kategori
+                                SensorCard(
+                                  icon: Icons.propane_tank_rounded,
+                                  iconBg: AppColors.waterSoft,
+                                  iconFg: AppColors.waterAccent,
+                                  title: 'Level air',
+                                  value: levelValid
+                                      ? NumberFormat(
+                                          '#,###',
+                                          'id_ID',
+                                        ).format(snapshot.waterSensorRaw)
+                                      : '--',
+                                  unit: 'ADC',
+                                  note: levelValid
+                                      ? 'RAW · belum kalibrasi'
+                                      : _sensorNote(
+                                          'Level air',
+                                          hasData,
+                                          levelValid,
+                                          snapshot.isSimulated,
+                                          snapshot.sensorStatus('waterLevel'),
+                                        ),
                                 ),
 
                                 // 6. Debit Aliran
@@ -399,8 +365,8 @@ class DashboardScreen extends StatelessWidget {
                                   title: 'Debit aliran',
                                   value: flowValid
                                       ? snapshot.flowLpm
-                                          .toStringAsFixed(1)
-                                          .replaceAll('.', ',')
+                                            .toStringAsFixed(1)
+                                            .replaceAll('.', ',')
                                       : '--',
                                   unit: 'L/min',
                                   note: _sensorNote(
@@ -408,6 +374,7 @@ class DashboardScreen extends StatelessWidget {
                                     hasData,
                                     flowValid,
                                     snapshot.isSimulated,
+                                    snapshot.sensorStatus('flow'),
                                   ),
                                   badgeWidget: isNoFlow
                                       ? Container(
@@ -417,8 +384,9 @@ class DashboardScreen extends StatelessWidget {
                                           ),
                                           decoration: BoxDecoration(
                                             color: AppColors.dangerBg,
-                                            borderRadius:
-                                                BorderRadius.circular(999),
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
                                           ),
                                           child: const Center(
                                             child: Text(
@@ -445,8 +413,8 @@ class DashboardScreen extends StatelessWidget {
                           currentFlow: snapshot.flowLpm,
                           hasData: hasData && provider.flowHistory.isNotEmpty,
                           subtitle: isBackend
-                              ? 'Data backend lokal · ${provider.flowHistory.length} titik terakhir'
-                              : 'Data simulasi · 1 titik tiap ${provider.intervalSeconds} detik',
+                              ? '${provider.flowHistory.length} titik terakhir'
+                              : 'Simulasi · tiap ${provider.intervalSeconds} dtk',
                           onSeeMonitoring: () => onNavigateTab?.call(1),
                         ),
                         const SizedBox(height: 20),
@@ -455,16 +423,18 @@ class DashboardScreen extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Aktivitas terbaru',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleLarge
-                                  ?.copyWith(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                            Expanded(
+                              child: Text(
+                                'Aktivitas terbaru',
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             InkWell(
                               onTap: () => onNavigateTab?.call(2),
                               borderRadius: BorderRadius.circular(8),
@@ -521,9 +491,11 @@ class DashboardScreen extends StatelessWidget {
                                 )
                               : Column(
                                   children: [
-                                    for (int i = 0;
-                                        i < recentActivities.length;
-                                        i++)
+                                    for (
+                                      int i = 0;
+                                      i < recentActivities.length;
+                                      i++
+                                    )
                                       ActivityItemTile(
                                         item: recentActivities[i],
                                         showDivider:
@@ -546,22 +518,41 @@ class DashboardScreen extends StatelessWidget {
 
   Widget _buildHeader(HydroponicProvider provider) {
     if (!provider.isBackendMode) {
-      return const AppHeader();
+      if (provider.scenario == SimulationScenario.esp32Offline) {
+        return const AppHeader(
+          subtitle: 'Simulasi · ESP32 offline',
+          badgeText: 'DEMO',
+          badgeBgColor: AppColors.warningText,
+          badgeDotColor: Colors.white,
+        );
+      }
+      return const AppHeader(subtitle: 'Mode simulasi');
     }
 
     if (provider.backendError != null) {
       return const AppHeader(
-        subtitle: 'Mode Backend API · Terputus',
+        subtitle: 'Server terputus',
         badgeText: 'OFFLINE',
         badgeBgColor: AppColors.dangerText,
         badgeDotColor: Colors.white,
       );
     }
 
+    if (provider.hasTelemetryData &&
+        !provider.deviceStatus.isOnline &&
+        provider.deviceStatus.lastSeen != null) {
+      return const AppHeader(
+        subtitle: 'ESP32 offline',
+        badgeText: 'OFFLINE',
+        badgeBgColor: AppColors.warningText,
+        badgeDotColor: Colors.white,
+      );
+    }
+
     if (!provider.hasTelemetryData) {
       return const AppHeader(
-        subtitle: 'Mode Backend API · Menunggu ESP32',
-        badgeText: 'API',
+        subtitle: 'Menunggu ESP32',
+        badgeText: 'MENUNGGU',
         badgeBgColor: AppColors.warningText,
         badgeDotColor: Colors.white,
       );
@@ -569,30 +560,40 @@ class DashboardScreen extends StatelessWidget {
 
     if (provider.snapshot.isSimulated) {
       return const AppHeader(
-        subtitle: 'Backend API · ESP32 Simulasi',
-        badgeText: 'API · SIM',
+        subtitle: 'Simulasi dari ESP32',
+        badgeText: 'SIM',
         badgeBgColor: AppColors.primaryDark,
         badgeDotColor: AppColors.warning,
       );
     }
 
     return const AppHeader(
-      subtitle: 'Backend API · Terhubung ESP32',
+      subtitle: 'Terhubung ke ESP32',
       badgeText: 'ESP32',
       badgeBgColor: AppColors.primary,
       badgeDotColor: AppColors.secondary,
     );
   }
 
-  Widget _buildModeBanner(HydroponicProvider provider) {
+  Widget? _buildModeBanner(HydroponicProvider provider) {
     if (!provider.isBackendMode) {
+      if (provider.scenario == SimulationScenario.esp32Offline) {
+        return const DemoBanner(
+          title: 'Simulasi · ESP32 offline',
+          description: 'Perangkat demo tidak mengirim data.',
+          icon: Icons.developer_board_off_rounded,
+          backgroundColor: AppColors.warningBg,
+          borderColor: AppColors.warning,
+          foregroundColor: AppColors.warningText,
+        );
+      }
       return const DemoBanner();
     }
 
     if (provider.backendError != null) {
       return DemoBanner(
-        title: 'BACKEND TIDAK TERJANGKAU',
-        description: '${provider.backendError} (${provider.backendUrl})',
+        title: 'Server tidak terjangkau',
+        description: provider.backendUrl,
         icon: Icons.cloud_off_rounded,
         backgroundColor: AppColors.dangerBg,
         borderColor: AppColors.danger,
@@ -600,11 +601,26 @@ class DashboardScreen extends StatelessWidget {
       );
     }
 
+    if (provider.hasTelemetryData &&
+        !provider.deviceStatus.isOnline &&
+        provider.deviceStatus.lastSeen != null) {
+      final age = provider.deviceStatus.ageSeconds?.round();
+      return DemoBanner(
+        title: 'ESP32 offline',
+        description: age == null
+            ? 'Alat belum mengirim data terbaru.'
+            : 'Data terakhir $age detik lalu.',
+        icon: Icons.developer_board_off_rounded,
+        backgroundColor: AppColors.warningBg,
+        borderColor: AppColors.warning,
+        foregroundColor: AppColors.warningText,
+      );
+    }
+
     if (!provider.hasTelemetryData) {
       return const DemoBanner(
-        title: 'MODE BACKEND · MENUNGGU TELEMETRI',
-        description:
-            'Server lokal aktif, belum ada data sensor/simulasi dari ESP32.',
+        title: 'Menunggu data alat',
+        description: 'Pastikan ESP32 menyala dan satu Wi-Fi.',
         icon: Icons.hourglass_top_rounded,
         backgroundColor: AppColors.warningBg,
         borderColor: AppColors.warning,
@@ -614,9 +630,8 @@ class DashboardScreen extends StatelessWidget {
 
     if (provider.snapshot.isSimulated) {
       return const DemoBanner(
-        title: 'MODE BACKEND · DATA SIMULASI ESP32',
-        description:
-            'Data diterima dari backend lokal; ESP32 masih berjalan pada SIMULATION_MODE.',
+        title: 'Simulasi ESP32',
+        description: 'Alat masih mengirim data contoh.',
         icon: Icons.developer_board_rounded,
         backgroundColor: AppColors.primarySoft,
         borderColor: AppColors.primary,
@@ -624,15 +639,8 @@ class DashboardScreen extends StatelessWidget {
       );
     }
 
-    return const DemoBanner(
-      title: 'MODE BACKEND · TELEMETRI ESP32',
-      description:
-          'Menampilkan pembacaan terbaru dari ESP32 melalui server backend lokal.',
-      icon: Icons.sensors_rounded,
-      backgroundColor: AppColors.primarySoft,
-      borderColor: AppColors.primary,
-      foregroundColor: AppColors.primaryDark,
-    );
+    // Saat perangkat asli terhubung normal, tidak perlu banner tambahan.
+    return null;
   }
 
   String _sensorNote(
@@ -640,9 +648,20 @@ class DashboardScreen extends StatelessWidget {
     bool hasData,
     bool valid,
     bool isSimulated,
+    String sensorStatus,
   ) {
-    if (!hasData) return '$sensorName · belum ada data';
-    if (!valid) return '$sensorName · tidak terbaca';
-    return isSimulated ? '$sensorName · simulasi' : '$sensorName · ESP32';
+    if (!hasData) return '$sensorName · kosong';
+    switch (sensorStatus) {
+      case 'disabled':
+        return '$sensorName · nonaktif';
+      case 'suspected_disconnected':
+        return '$sensorName · lemah';
+      case 'disconnected':
+        return '$sensorName · terputus';
+      case 'recovering':
+        return '$sensorName · pulih';
+    }
+    if (!valid) return '$sensorName · error';
+    return isSimulated ? '$sensorName · simulasi' : sensorName;
   }
 }

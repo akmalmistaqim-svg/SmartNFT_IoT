@@ -7,12 +7,17 @@ class RemoteTelemetryBundle {
   final HydroponicSnapshot snapshot;
   final List<HydroponicSnapshot> history;
   final PumpDeviceState pumpState;
+  final DeviceStatus deviceStatus;
 
   const RemoteTelemetryBundle({
     required this.hasData,
     required this.snapshot,
     required this.history,
     required this.pumpState,
+    this.deviceStatus = const DeviceStatus(
+      deviceId: 'esp32-nft-01',
+      isOnline: false,
+    ),
   });
 }
 
@@ -21,10 +26,7 @@ class BackendConnectionResult {
   final bool success;
   final String message;
 
-  const BackendConnectionResult({
-    required this.success,
-    required this.message,
-  });
+  const BackendConnectionResult({required this.success, required this.message});
 }
 
 /// Abstraksi sumber data hidroponik (PRD Bagian 11).
@@ -53,6 +55,7 @@ abstract class HydroponicDataSource {
       snapshot: snap,
       history: [snap],
       pumpState: PumpDeviceState.idle(),
+      deviceStatus: DeviceStatus.unknown(),
     );
   }
 

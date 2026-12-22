@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../models/activity_log.dart';
 import '../providers/hydroponic_provider.dart';
 import '../theme/app_colors.dart';
@@ -14,11 +15,7 @@ class HistoryScreen extends StatelessWidget {
   final Function(int)? onNavigateTab;
   final ScrollController? scrollController;
 
-  const HistoryScreen({
-    super.key,
-    this.onNavigateTab,
-    this.scrollController,
-  });
+  const HistoryScreen({super.key, this.onNavigateTab, this.scrollController});
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +34,10 @@ class HistoryScreen extends StatelessWidget {
 
         String todayStr;
         try {
-          todayStr = DateFormat('EEEE, d MMM yyyy', 'id_ID').format(DateTime.now());
+          todayStr = DateFormat(
+            'EEEE, d MMM yyyy',
+            'id_ID',
+          ).format(DateTime.now());
         } catch (_) {
           todayStr = DateFormat('EEEE, d MMM yyyy').format(DateTime.now());
         }
@@ -54,7 +54,9 @@ class HistoryScreen extends StatelessWidget {
                   // 1. Header Card ber-body terstruktur
                   AppHeader(
                     title: 'Riwayat Aktivitas',
-                    subtitle: 'Catatan simulasi tersimpan di perangkat',
+                    subtitle: provider.isBackendMode
+                        ? 'Log perangkat & pompa'
+                        : 'Log simulasi lokal',
                     icon: Icons.history_rounded,
                     showBadge: false,
                     trailing: provider.allHistory.isNotEmpty
@@ -62,13 +64,17 @@ class HistoryScreen extends StatelessWidget {
                             onPressed: () async {
                               final confirmed =
                                   await ConfirmationDialog.showClearHistoryDialog(
-                                      context);
+                                    context,
+                                    isBackendMode: provider.isBackendMode,
+                                  );
                               if (confirmed == true) {
                                 await provider.clearHistory();
                                 if (context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
-                                      content: Text('Riwayat aktivitas telah dibersihkan.'),
+                                      content: Text(
+                                        'Riwayat aktivitas telah dibersihkan.',
+                                      ),
                                     ),
                                   );
                                 }
@@ -167,10 +173,13 @@ class HistoryScreen extends StatelessWidget {
                                           ),
                                           decoration: BoxDecoration(
                                             color: isSelected
-                                                ? Colors.white.withValues(alpha: 0.22)
+                                                ? Colors.white.withValues(
+                                                    alpha: 0.22,
+                                                  )
                                                 : AppColors.chipInactive,
-                                            borderRadius:
-                                                BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                           ),
                                           child: Center(
                                             child: Text(
@@ -239,9 +248,11 @@ class HistoryScreen extends StatelessWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                const Text(
-                                  'Data akan muncul saat simulasi berjalan.',
-                                  style: TextStyle(
+                                Text(
+                                  provider.isBackendMode
+                                      ? 'Aktivitas alat akan muncul di sini.'
+                                      : 'Aktivitas simulasi akan muncul di sini.',
+                                  style: const TextStyle(
                                     fontSize: 14,
                                     color: AppColors.textSecondary,
                                   ),
@@ -323,10 +334,10 @@ class HistoryScreen extends StatelessWidget {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Semua catatan berasal dari simulasi. Aplikasi menyimpan maksimal 500 catatan terbaru di perangkat, tanpa sinkronisasi cloud.',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyMedium
+                                  provider.isBackendMode
+                                      ? 'Menyimpan hingga 500 catatan terakhir di HP.'
+                                      : 'Data simulasi. Disimpan lokal di HP (maks. 500 catatan).',
+                                  style: Theme.of(context).textTheme.bodyMedium
                                       ?.copyWith(
                                         fontSize: 12,
                                         height: 16 / 12,
