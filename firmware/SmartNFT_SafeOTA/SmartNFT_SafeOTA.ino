@@ -40,6 +40,7 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <WiFiUdp.h>
+#include <driver/gpio.h>
 #include <esp_system.h>
 #include <esp_timer.h>
 #include <Wire.h>
@@ -52,7 +53,8 @@
 #endif
 
 #if ENABLE_DHT22
-  #include <DHT.h>
+  // Pembacaan DHT22 memakai helper WDT-safe bawaan (tanpa InterruptLock Adafruit DHT)
+  // agar timeout pulsa akibat noise relay/pompa tidak memicu Interrupt WDT CPU1.
 #endif
 
 #if ENABLE_DS18B20
@@ -67,7 +69,7 @@
 #define BOARD_NAME "esp32"
 
 // ---- Versi firmware: NAIKKAN di setiap biner baru, harus sama dengan manifest ----
-const char* FW_VERSION = "1.2.0";
+const char* FW_VERSION = "1.2.2";
 const unsigned long BLINK_INTERVAL_MS = 1000;
 
 // ---- Injeksi kesalahan untuk pengujian Safe OTA (KEMBALIKAN ke 0 setelah uji) ----
@@ -176,7 +178,131 @@ uint8_t ds18InvalidReads = 0;
 
 // Sensor instances (opsional sesuai config.h)
 #if ENABLE_DHT22
-  DHT dht(PIN_DHT22, DHT22);
+  portMUX_TYPE dhtMux = portMUX_INITIALIZER_UNLOCKED;
+  const unsigned long DHT_MIN_INTERVAL_MS = 2500UL;
+  unsigned long lastDhtReadMs = 0;
+  bool dhtHasAttempted = false;
+  bool lastDhtValid = false;
+  float lastDhtHumidity = NAN;
+  float lastDhtTempC = NAN;
+  const char* lastDhtErr = "";
+
+  // Tunggu level GPIO keluar dari `level` paling lama `timeoutUs` mikrodetik
+  // dan tidak melewati batas keseluruhan `deadlineUs`. Mengembalikan durasi (us)
+  // atau 0 jika timeout.
+  uint32_t dhtWaitPulseUs(gpio_num_t pin, int level, uint32_t timeoutUs, int64_t deadlineUs) {
+    int64_t startUs = esp_timer_get_time();
+    while (gpio_get_level(pin) == level) {
+      int64_t nowUs = esp_timer_get_time();
+      if ((nowUs - startUs) > (int64_t)timeoutUs || nowUs > deadlineUs) {
+        return 0;
+      }
+    }
+    uint32_t dur = (uint32_t)(esp_timer_get_time() - startUs);
+    return dur == 0 ? 1 : dur;
+  }
+
+  // Pembacaan DHT22 aman Interrupt WDT:
+  // - Memakai timeout mikrodetik asli (esp_timer_get_time), bukan hitungan iterasi digitalRead.
+  // - Langsung keluar saat 1 pulsa timeout (batas total critical section <= 6,5 ms).
+  bool readDht22Safe(float& outHumidity, float& outTempC, bool force = false, bool* didFreshRead = nullptr) {
+    unsigned long nowMs = millis();
+    if (!force && dhtHasAttempted && (nowMs - lastDhtReadMs) < DHT_MIN_INTERVAL_MS) {
+      if (didFreshRead) *didFreshRead = false;
+      outHumidity = lastDhtHumidity;
+      outTempC = lastDhtTempC;
+      return lastDhtValid;
+    }
+
+    dhtHasAttempted = true;
+    lastDhtReadMs = nowMs;
+    if (didFreshRead) *didFreshRead = true;
+
+    gpio_num_t pin = (gpio_num_t)PIN_DHT22;
+    uint16_t lowUs[40];
+    uint16_t highUs[40];
+    uint8_t data[5] = {0, 0, 0, 0, 0};
+
+    pinMode(PIN_DHT22, INPUT_PULLUP);
+    delay(1);
+
+    // Sinyal start DHT22: LOW >= 1 ms lalu lepas ke INPUT_PULLUP ~30 us.
+    pinMode(PIN_DHT22, OUTPUT);
+    digitalWrite(PIN_DHT22, LOW);
+    delayMicroseconds(1200);
+    pinMode(PIN_DHT22, INPUT_PULLUP);
+    delayMicroseconds(30);
+
+    bool timedOut = false;
+    const char* errReason = "";
+    portENTER_CRITICAL(&dhtMux);
+    int64_t deadlineUs = esp_timer_get_time() + 6500LL;
+    if (dhtWaitPulseUs(pin, 1, 120, deadlineUs) == 0) {
+      timedOut = true; errReason = "start_high";
+    } else if (dhtWaitPulseUs(pin, 0, 150, deadlineUs) == 0) {
+      timedOut = true; errReason = "resp_low";
+    } else if (dhtWaitPulseUs(pin, 1, 150, deadlineUs) == 0) {
+      timedOut = true; errReason = "resp_high";
+    } else {
+      for (int i = 0; i < 40; i++) {
+        uint32_t l = dhtWaitPulseUs(pin, 0, 120, deadlineUs);
+        if (l == 0) { timedOut = true; errReason = "bit_low"; break; }
+        uint32_t h = dhtWaitPulseUs(pin, 1, 120, deadlineUs);
+        if (h == 0) { timedOut = true; errReason = "bit_high"; break; }
+        lowUs[i] = (uint16_t)l;
+        highUs[i] = (uint16_t)h;
+      }
+    }
+    portEXIT_CRITICAL(&dhtMux);
+
+    if (timedOut) {
+      lastDhtValid = false;
+      lastDhtHumidity = NAN;
+      lastDhtTempC = NAN;
+      lastDhtErr = errReason;
+      outHumidity = NAN;
+      outTempC = NAN;
+      return false;
+    }
+
+    for (int i = 0; i < 40; i++) {
+      data[i / 8] <<= 1;
+      if (highUs[i] > lowUs[i]) data[i / 8] |= 1;
+    }
+
+    uint8_t sum = (uint8_t)(data[0] + data[1] + data[2] + data[3]);
+    if (data[4] != sum) {
+      lastDhtValid = false;
+      lastDhtHumidity = NAN;
+      lastDhtTempC = NAN;
+      lastDhtErr = "checksum";
+      outHumidity = NAN;
+      outTempC = NAN;
+      return false;
+    }
+
+    float hum = (float)(((uint16_t)data[0] << 8) | data[1]) * 0.1f;
+    float temp = (float)((((uint16_t)(data[2] & 0x7F)) << 8) | data[3]) * 0.1f;
+    if (data[2] & 0x80) temp = -temp;
+
+    if (hum < 0.0f || hum > 100.0f || temp < -40.0f || temp > 80.0f) {
+      lastDhtValid = false;
+      lastDhtHumidity = NAN;
+      lastDhtTempC = NAN;
+      lastDhtErr = "range";
+      outHumidity = NAN;
+      outTempC = NAN;
+      return false;
+    }
+
+    lastDhtValid = true;
+    lastDhtHumidity = hum;
+    lastDhtTempC = temp;
+    lastDhtErr = "";
+    outHumidity = hum;
+    outTempC = temp;
+    return true;
+  }
 #endif
 
 #if ENABLE_DS18B20
@@ -806,7 +932,7 @@ void initSensorsAndDisplay() {
 #endif
 
 #if ENABLE_DHT22
-  dht.begin();
+  pinMode(PIN_DHT22, INPUT_PULLUP);
 #endif
 
 #if ENABLE_DS18B20
@@ -914,10 +1040,19 @@ SensorSnapshot readPhysicalSnapshot() {
   s.isSimulated = false;
 
 #if ENABLE_DHT22
-  float h = dht.readHumidity();
-  float t = dht.readTemperature();
-  s.dhtValid = !isnan(h) && !isnan(t);
-  s.dhtStatus = updateDigitalSensorStatus(s.dhtValid, dhtInvalidReads, dhtHealthStatus);
+  float h = NAN;
+  float t = NAN;
+  bool freshDht = false;
+  bool dhtOk = readDht22Safe(h, t, false, &freshDht);
+  s.dhtValid = dhtOk && !isnan(h) && !isnan(t);
+  if (freshDht) {
+    s.dhtStatus = updateDigitalSensorStatus(s.dhtValid, dhtInvalidReads, dhtHealthStatus);
+    if (!s.dhtValid) {
+      Serial.printf("[DHT22] Gagal baca (%s), invalid=%u\n", lastDhtErr, dhtInvalidReads);
+    }
+  } else {
+    s.dhtStatus = dhtHealthStatus;
+  }
   if (s.dhtValid) { s.airTempC = roundf(t * 10.0f) / 10.0f; s.humidityPct = roundf(h); }
 #else
   s.dhtValid = false; s.dhtStatus = "disabled"; dhtHealthStatus = "disabled";
@@ -1325,15 +1460,14 @@ bool projectHealthCheck() {
 #endif
 
 #if ENABLE_DHT22 && !SIMULATION_MODE
-  float h = dht.readHumidity();
-  float t = dht.readTemperature();
-  if (isnan(h) || isnan(t)) {
-    delay(2100);  // DHT22 butuh jeda >= 2 detik antar pembacaan fisik
-    h = dht.readHumidity();
-    t = dht.readTemperature();
+  float h = NAN;
+  float t = NAN;
+  if (!readDht22Safe(h, t, true)) {
+    delay(2200);  // DHT22 butuh jeda >= 2 detik antar pembacaan fisik
+    readDht22Safe(h, t, true);
   }
   if (isnan(h) || isnan(t)) {
-    Serial.println("[ProjectHealth] GAGAL: DHT22 mengembalikan NaN");
+    Serial.printf("[ProjectHealth] GAGAL: DHT22 tidak valid (%s)\n", lastDhtErr);
     ok = false;
   }
 #endif
