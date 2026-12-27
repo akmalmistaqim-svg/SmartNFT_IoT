@@ -793,6 +793,8 @@ void setupPushOTA() {
   String hostName = String("iot-") + GROUP_ID;
   ArduinoOTA.setHostname(hostName.c_str());
   ArduinoOTA.setPassword(OTA_PASSWORD);
+  ArduinoOTA.setTimeout(5000);  // Hindari Error[3] akibat jeda singkat Wi-Fi/hotspot (>1s)
+  WiFi.setSleep(false);
 
   ArduinoOTA.onStart([]() {
     enterSafeState();
@@ -803,7 +805,14 @@ void setupPushOTA() {
     Serial.println("\n[PushOTA] Transfer selesai. Reboot...");
   });
   ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
-    if (total > 0) Serial.printf("[PushOTA] Progres: %u%%\r", (progress * 100U) / total);
+    static int lastPrintedPct = -1;
+    if (total > 0) {
+      int pct = (int)((progress * 100U) / total);
+      if (pct == 0 || pct == 100 || pct < lastPrintedPct || pct - lastPrintedPct >= 5) {
+        lastPrintedPct = pct;
+        Serial.printf("[PushOTA] Progres: %d%%\n", pct);
+      }
+    }
   });
   ArduinoOTA.onError([](ota_error_t error) {
     Serial.printf("\n[PushOTA] Error[%u]\n", (unsigned)error);

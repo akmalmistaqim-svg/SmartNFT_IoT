@@ -121,8 +121,19 @@ class HydroponicProvider extends ChangeNotifier {
   String? get deviceCommandError => _deviceCommandError;
 
   /// API key hanya berada di memori sesi; tidak ditulis ke SharedPreferences.
+  int _apiKeyResetCounter = 0;
+  String get apiControlKey => apiDataSource.apiControlKey;
+  int get apiKeyResetCounter => _apiKeyResetCounter;
+
   void setApiControlKey(String value) {
     apiDataSource.updateApiControlKey(value);
+  }
+
+  void clearApiControlKey() {
+    if (apiDataSource.apiControlKey.isEmpty) return;
+    apiDataSource.updateApiControlKey('');
+    _apiKeyResetCounter++;
+    if (!_isDisposed) notifyListeners();
   }
 
   /// Target state perintah pompa berikutnya saat menekan tombol pompa di Mode Backend API.

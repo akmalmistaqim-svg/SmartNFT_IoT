@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-/// Header konsisten di bagian atas setiap halaman utama.
-/// Memiliki struktur body kartu elegan yang selaras dengan komponen lainnya
-/// (warna surface #FFFFFF, rounded corner 16dp, border, dan soft shadow).
+/// Header bersih menyatu langsung dengan latar halaman (tanpa bungkus kartu ganda).
 class AppHeader extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -29,42 +27,32 @@ class AppHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDark.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(
+          bottom: BorderSide(color: AppColors.divider, width: 1),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Logo / Icon Box
           Container(
-            width: 42,
-            height: 42,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
-              color: AppColors.primarySoft,
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.primaryDark,
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Center(
               child: Icon(
                 icon,
-                color: AppColors.primary,
-                size: 22,
+                color: Colors.white,
+                size: 18,
               ),
             ),
           ),
-          const SizedBox(width: 12),
-
-          // Judul dan Subtitle
+          const SizedBox(width: 11),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,14 +61,16 @@ class AppHeader extends StatelessWidget {
                 Text(
                   title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontSize: 16,
+                        fontSize: 16.5,
+                        height: 1.15,
                         fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
                         color: AppColors.textPrimary,
                       ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text(
                   subtitle,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -93,16 +83,14 @@ class AppHeader extends StatelessWidget {
               ],
             ),
           ),
-
-          // Trailing widget kustom atau Badge status mode
           if (trailing != null) ...[
             const SizedBox(width: 8),
             trailing!,
           ] else if (showBadge) ...[
             const SizedBox(width: 8),
             Container(
-              height: 28,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
+              height: 24,
+              padding: const EdgeInsets.symmetric(horizontal: 9),
               decoration: BoxDecoration(
                 color: badgeBgColor,
                 borderRadius: BorderRadius.circular(999),
@@ -118,14 +106,14 @@ class AppHeader extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 5),
                   Text(
                     badgeText,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 11,
+                      fontSize: 10.5,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
+                      letterSpacing: 0.45,
                     ),
                   ),
                 ],

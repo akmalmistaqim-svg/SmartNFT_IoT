@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../models/sensor_data.dart';
 import '../theme/app_colors.dart';
 
-/// Kartu ringkasan status operasional sistem hidroponik (PRD FR-05).
-/// Menyesuaikan tampilan warna, border, dan ikon sesuai keadaan simulasi maupun backend.
+/// Strip ringkasan status operasional sistem hidroponik.
+/// Memakai aksen garis samping tegas agar jelas tanpa menumpuk kotak ikon besar.
 class StatusCard extends StatelessWidget {
   final SystemStatus status;
   final int? rawWaterAdc;
@@ -20,191 +20,163 @@ class StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color cardBg;
-    Color borderColor;
-    Color iconBg;
-    Color iconFg;
-    Color titleColor;
-    IconData iconData;
-    String labelText;
-    String descText;
+    final Color cardBg;
+    final Color accentColor;
+    final Color titleColor;
+    final String labelText;
+    final String descText;
+    final bool isAlert;
 
     if (backendError != null) {
       cardBg = AppColors.dangerCardBg;
-      borderColor = AppColors.danger;
-      iconBg = AppColors.dangerBg;
-      iconFg = AppColors.dangerText;
+      accentColor = AppColors.danger;
       titleColor = AppColors.dangerText;
-      iconData = Icons.cloud_off_rounded;
       labelText = 'Server tidak terjangkau';
       descText = backendError!;
+      isAlert = true;
     } else if (isBackendWaiting) {
       cardBg = AppColors.warningCardBg;
-      borderColor = AppColors.warning;
-      iconBg = AppColors.warningBg;
-      iconFg = AppColors.warningText;
+      accentColor = AppColors.warning;
       titleColor = AppColors.warningText;
-      iconData = Icons.hourglass_top_rounded;
       labelText = 'Menunggu ESP32';
       descText = 'Server aktif, menunggu data pertama dari alat.';
+      isAlert = true;
     } else {
       labelText = status.label;
       descText = status.description;
       switch (status) {
         case SystemStatus.normal:
           cardBg = AppColors.surface;
-          borderColor = AppColors.cardBorder;
-          iconBg = AppColors.primarySoft;
-          iconFg = AppColors.primary;
-          titleColor = AppColors.primary;
-          iconData = Icons.check_circle_rounded;
+          accentColor = AppColors.success;
+          titleColor = AppColors.primaryDark;
+          isAlert = false;
           break;
-
         case SystemStatus.pumpOff:
           cardBg = AppColors.surface;
-          borderColor = AppColors.cardBorder;
-          iconBg = AppColors.chipInactive;
-          iconFg = AppColors.textSecondary;
+          accentColor = AppColors.heroInactiveDot;
           titleColor = AppColors.textPrimary;
-          iconData = Icons.pause_circle_rounded;
+          isAlert = false;
           break;
-
         case SystemStatus.needCheck:
           cardBg = AppColors.warningCardBg;
-          borderColor = AppColors.warning;
-          iconBg = AppColors.warningBg;
-          iconFg = AppColors.warningText;
+          accentColor = AppColors.warning;
           titleColor = AppColors.warningText;
-          iconData = Icons.warning_rounded;
+          isAlert = true;
           break;
-
         case SystemStatus.flowError:
           cardBg = AppColors.dangerCardBg;
-          borderColor = AppColors.danger;
-          iconBg = AppColors.dangerBg;
-          iconFg = AppColors.dangerText;
+          accentColor = AppColors.danger;
           titleColor = AppColors.dangerText;
-          iconData = Icons.cancel_rounded;
+          isAlert = true;
           break;
       }
     }
 
-    final bool highlightBorder = backendError != null ||
-        isBackendWaiting ||
-        status == SystemStatus.needCheck ||
-        status == SystemStatus.flowError;
-
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: borderColor,
-          width: highlightBorder ? 1.5 : 1.0,
+          color: isAlert ? accentColor.withValues(alpha: 0.45) : AppColors.cardBorder,
+          width: 1,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Icon container 44x44
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Center(
-                  child: Icon(
-                    iconData,
-                    color: iconFg,
-                    size: 24,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 14),
-
-              // Title and Description
-              Expanded(
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 4, color: accentColor),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(13, 12, 14, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'STATUS SISTEM',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.6,
+                    Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: accentColor,
+                            shape: BoxShape.circle,
                           ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      labelText,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            color: titleColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            labelText,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: titleColor,
+                                ),
                           ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      descText,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            fontSize: 13,
-                            height: 18 / 13,
-                            color: AppColors.textSecondary,
-                          ),
+                    const SizedBox(height: 3),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16),
+                      child: Text(
+                        descText,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          height: 1.35,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
                     ),
+                    if (!isBackendWaiting &&
+                        backendError == null &&
+                        status == SystemStatus.needCheck &&
+                        rawWaterAdc != null) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        margin: const EdgeInsets.only(left: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.warningBg,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Level air RAW',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.warningText,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '$rawWaterAdc ADC · Rendah',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.warningText,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
-            ],
-          ),
-
-          // Jika kondisi air rendah, tampilkan badge info tambahan seperti di desain
-          if (!isBackendWaiting &&
-              backendError == null &&
-              status == SystemStatus.needCheck &&
-              rawWaterAdc != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.warningBg,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Level air RAW',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.warningText,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '$rawWaterAdc ADC · Rendah',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.warningText,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }

@@ -2,8 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-/// Kartu grafik ringkas debit aliran 60 detik terakhir di Beranda (PRD Bagian 7.1).
-/// Juga mendukung tampilan riwayat titik dari backend lokal atau state belum ada data.
+/// Kartu grafik ringkas debit aliran di Beranda.
 class MiniFlowChart extends StatelessWidget {
   final List<double> flowHistory;
   final double currentFlow;
@@ -52,13 +51,12 @@ class MiniFlowChart extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header grafik
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,9 +66,9 @@ class MiniFlowChart extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Debit aliran',
+                      'Tren debit aliran',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontSize: 16,
+                            fontSize: 15.5,
                             fontWeight: FontWeight.w700,
                           ),
                     ),
@@ -78,7 +76,7 @@ class MiniFlowChart extends StatelessWidget {
                     Text(
                       subtitle,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         color: AppColors.textSecondary,
                       ),
                     ),
@@ -89,7 +87,7 @@ class MiniFlowChart extends StatelessWidget {
               RichText(
                 text: TextSpan(
                   style: const TextStyle(
-                    fontSize: 20,
+                    fontSize: 19,
                     fontWeight: FontWeight.w700,
                     color: AppColors.textPrimary,
                     fontFeatures: [FontFeature.tabularFigures()],
@@ -99,7 +97,7 @@ class MiniFlowChart extends StatelessWidget {
                     const TextSpan(
                       text: ' L/min',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textSecondary,
                       ),
@@ -110,10 +108,8 @@ class MiniFlowChart extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-
-          // Area Grafik LineChart atau Empty State
           SizedBox(
-            height: 124,
+            height: 120,
             child: spots.isEmpty
                 ? const Center(
                     child: Text(
@@ -145,7 +141,7 @@ class MiniFlowChart extends StatelessWidget {
                             );
                           }
                           return const FlLine(
-                            color: AppColors.cardBorder,
+                            color: AppColors.divider,
                             strokeWidth: 1,
                             dashArray: [3, 4],
                           );
@@ -161,7 +157,7 @@ class MiniFlowChart extends StatelessWidget {
                         leftTitles: AxisTitles(
                           sideTitles: SideTitles(
                             showTitles: true,
-                            reservedSize: topTick >= 10 ? 34 : 28,
+                            reservedSize: topTick >= 10 ? 32 : 26,
                             interval: yInterval,
                             getTitlesWidget: (value, meta) {
                               String text = '';
@@ -178,6 +174,7 @@ class MiniFlowChart extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 10,
                                   color: AppColors.textSecondary,
+                                  fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               );
                             },
@@ -217,51 +214,53 @@ class MiniFlowChart extends StatelessWidget {
                         LineChartBarData(
                           spots: spots,
                           isCurved: true,
-                          curveSmoothness: 0.25,
+                          curveSmoothness: 0.22,
                           preventCurveOverShooting: true,
                           color: AppColors.primary,
-                          barWidth: 2.5,
+                          barWidth: 2.0,
                           isStrokeCapRound: true,
                           dotData: const FlDotData(show: false),
                           belowBarData: BarAreaData(
                             show: true,
-                            color: AppColors.primarySoft,
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                AppColors.primary.withValues(alpha: 0.14),
+                                AppColors.primary.withValues(alpha: 0.0),
+                              ],
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
           ),
-          const SizedBox(height: 16),
-
-          // Tombol Lihat Monitoring
-          SizedBox(
-            height: 48,
-            child: OutlinedButton(
-              onPressed: onSeeMonitoring,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.primaryDark,
-                side: const BorderSide(color: AppColors.secondary, width: 1.5),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              child: const Row(
+          const SizedBox(height: 12),
+          const Divider(),
+          const SizedBox(height: 6),
+          InkWell(
+            onTap: onSeeMonitoring,
+            borderRadius: BorderRadius.circular(8),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 6),
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Flexible(
-                    child: Text(
-                      'Lihat Monitoring',
-                      overflow: TextOverflow.ellipsis,
+                  Text(
+                    'Lihat Monitoring',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primaryDark,
                     ),
                   ),
-                  SizedBox(width: 6),
-                  Icon(Icons.chevron_right_rounded, size: 18),
+                  SizedBox(width: 4),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: AppColors.primaryDark,
+                  ),
                 ],
               ),
             ),

@@ -81,62 +81,39 @@ class DashboardScreen extends StatelessWidget {
                         ],
                         const SizedBox(height: 12),
 
-                        // 3. Salam & Waktu Update
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        // 3. Baris judul ringkas & waktu sinkron
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
                           children: [
-                            Text(
-                              'Selamat datang',
-                              style: Theme.of(context).textTheme.headlineMedium
-                                  ?.copyWith(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.access_time_rounded,
-                                  size: 14,
-                                  color: AppColors.textSecondary,
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: Text(
-                                    'Diperbarui $timeString · tiap ${provider.intervalSeconds} dtk',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.textSecondary,
-                                      fontFeatures: [
-                                        FontFeature.tabularFigures(),
-                                      ],
+                            Expanded(
+                              child: Text(
+                                'Selamat datang',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium
+                                    ?.copyWith(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.4,
                                     ),
-                                  ),
-                                ),
-                              ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '$timeString · ${provider.intervalSeconds} dtk',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                                color: AppColors.textSecondary,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
 
-                        // 4. Kartu Status Sistem
-                        StatusCard(
-                          status: snapshot.systemStatus,
-                          rawWaterAdc: isLowWater
-                              ? snapshot.waterSensorRaw
-                              : null,
-                          isBackendWaiting:
-                              isBackend &&
-                              provider.backendError == null &&
-                              !hasData,
-                          backendError: isBackend
-                              ? provider.backendError
-                              : null,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // 5. Kartu Kontrol Pompa (Simulasi atau Backend API + ACK)
+                        // 4. Panel Hero Kontrol Pompa (fokus utama layar)
                         PumpControlCard(
                           pumpOn: effectivePumpOn,
                           flowLpm: flowValid ? snapshot.flowLpm : 0.0,
@@ -179,11 +156,29 @@ class DashboardScreen extends StatelessWidget {
                                       Expanded(child: Text(msg)),
                                     ],
                                   ),
-                                  duration: const Duration(seconds: 2),
+                                  duration: Duration(
+                                    seconds: msg.startsWith('Gagal') ? 4 : 2,
+                                  ),
                                 ),
                               );
                             }
                           },
+                        ),
+                        const SizedBox(height: 12),
+
+                        // 5. Strip Status Sistem
+                        StatusCard(
+                          status: snapshot.systemStatus,
+                          rawWaterAdc: isLowWater
+                              ? snapshot.waterSensorRaw
+                              : null,
+                          isBackendWaiting:
+                              isBackend &&
+                              provider.backendError == null &&
+                              !hasData,
+                          backendError: isBackend
+                              ? provider.backendError
+                              : null,
                         ),
                         const SizedBox(height: 20),
 
@@ -234,174 +229,192 @@ class DashboardScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
 
-                        // Grid 6 Sensor Adaptif
+                        // Grid 6 Sensor terpadu dengan garis pemisah tipis (tanpa tumpukan 6 kartu)
                         LayoutBuilder(
                           builder: (context, constraints) {
-                            final width = constraints.maxWidth;
-                            final bool isSmallScreen = width < 330;
-
-                            return GridView.count(
-                              crossAxisCount: isSmallScreen ? 1 : 2,
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              crossAxisSpacing: 12,
-                              mainAxisSpacing: 12,
-                              childAspectRatio: isSmallScreen ? 2.3 : 1.08,
-                              children: [
-                                // 1. Suhu Udara
-                                SensorCard(
-                                  icon: Icons.device_thermostat_rounded,
-                                  title: 'Suhu udara',
-                                  value: airValid
-                                      ? snapshot.airTemperatureC
-                                            .toStringAsFixed(1)
-                                            .replaceAll('.', ',')
-                                      : '--',
-                                  unit: '°C',
-                                  note: _sensorNote(
-                                    'DHT22',
-                                    hasData,
-                                    airValid,
-                                    snapshot.isSimulated,
-                                    snapshot.sensorStatus('dht22'),
-                                  ),
+                            final bool isSmallScreen =
+                                constraints.maxWidth < 310;
+                            final cards = [
+                              // 1. Suhu Udara
+                              SensorCard(
+                                embedded: !isSmallScreen,
+                                icon: Icons.device_thermostat_rounded,
+                                title: 'Suhu udara',
+                                value: airValid
+                                    ? snapshot.airTemperatureC
+                                          .toStringAsFixed(1)
+                                          .replaceAll('.', ',')
+                                    : '--',
+                                unit: '°C',
+                                note: _sensorNote(
+                                  'DHT22',
+                                  hasData,
+                                  airValid,
+                                  snapshot.isSimulated,
+                                  snapshot.sensorStatus('dht22'),
                                 ),
-
-                                // 2. Kelembapan Udara
-                                SensorCard(
-                                  icon: Icons.cloud_queue_rounded,
-                                  title: 'Kelembapan',
-                                  value: airValid
-                                      ? snapshot.humidityPercent
-                                            .toStringAsFixed(0)
-                                      : '--',
-                                  unit: '%',
-                                  note: _sensorNote(
-                                    'DHT22',
-                                    hasData,
-                                    airValid,
-                                    snapshot.isSimulated,
-                                    snapshot.sensorStatus('dht22'),
-                                  ),
+                              ),
+                              // 2. Kelembapan Udara
+                              SensorCard(
+                                embedded: !isSmallScreen,
+                                icon: Icons.cloud_queue_rounded,
+                                title: 'Kelembapan',
+                                value: airValid
+                                    ? snapshot.humidityPercent
+                                          .toStringAsFixed(0)
+                                    : '--',
+                                unit: '%',
+                                note: _sensorNote(
+                                  'DHT22',
+                                  hasData,
+                                  airValid,
+                                  snapshot.isSimulated,
+                                  snapshot.sensorStatus('dht22'),
                                 ),
-
-                                // 3. Suhu Air
-                                SensorCard(
-                                  icon: Icons.water_drop_rounded,
-                                  iconBg: AppColors.waterSoft,
-                                  iconFg: AppColors.waterAccent,
-                                  title: 'Suhu air',
-                                  value: waterValid
-                                      ? snapshot.waterTemperatureC
-                                            .toStringAsFixed(1)
-                                            .replaceAll('.', ',')
-                                      : '--',
-                                  unit: '°C',
-                                  note: _sensorNote(
-                                    'DS18B20',
-                                    hasData,
-                                    waterValid,
-                                    snapshot.isSimulated,
-                                    snapshot.sensorStatus('ds18b20'),
-                                  ),
+                              ),
+                              // 3. Suhu Air
+                              SensorCard(
+                                embedded: !isSmallScreen,
+                                icon: Icons.water_drop_rounded,
+                                iconFg: AppColors.waterAccent,
+                                title: 'Suhu air',
+                                value: waterValid
+                                    ? snapshot.waterTemperatureC
+                                          .toStringAsFixed(1)
+                                          .replaceAll('.', ',')
+                                    : '--',
+                                unit: '°C',
+                                note: _sensorNote(
+                                  'DS18B20',
+                                  hasData,
+                                  waterValid,
+                                  snapshot.isSimulated,
+                                  snapshot.sensorStatus('ds18b20'),
                                 ),
-
-                                // 4. TDS RAW, tanpa konversi PPM
-                                SensorCard(
-                                  icon: Icons.science_rounded,
-                                  title: 'TDS',
-                                  value: tdsValid && snapshot.tdsRaw != null
-                                      ? NumberFormat(
-                                          '#,###',
-                                          'id_ID',
-                                        ).format(snapshot.tdsRaw)
-                                      : '--',
-                                  unit: 'ADC',
-                                  note: tdsValid && tdsVoltageText != null
-                                      ? '$tdsVoltageText V · RAW'
-                                      : _sensorNote(
-                                          'TDS',
-                                          hasData,
-                                          tdsValid,
-                                          snapshot.isSimulated,
-                                          snapshot.sensorStatus('tds'),
+                              ),
+                              // 4. TDS RAW, tanpa konversi PPM
+                              SensorCard(
+                                embedded: !isSmallScreen,
+                                icon: Icons.science_rounded,
+                                title: 'TDS',
+                                value: tdsValid && snapshot.tdsRaw != null
+                                    ? NumberFormat(
+                                        '#,###',
+                                        'id_ID',
+                                      ).format(snapshot.tdsRaw)
+                                    : '--',
+                                unit: 'ADC',
+                                note: tdsValid && tdsVoltageText != null
+                                    ? '$tdsVoltageText V · RAW'
+                                    : _sensorNote(
+                                        'TDS',
+                                        hasData,
+                                        tdsValid,
+                                        snapshot.isSimulated,
+                                        snapshot.sensorStatus('tds'),
+                                      ),
+                              ),
+                              // 5. Water Level ADC RAW tanpa persen/kategori
+                              SensorCard(
+                                embedded: !isSmallScreen,
+                                icon: Icons.propane_tank_rounded,
+                                iconFg: AppColors.waterAccent,
+                                title: 'Level air',
+                                value: levelValid
+                                    ? NumberFormat(
+                                        '#,###',
+                                        'id_ID',
+                                      ).format(snapshot.waterSensorRaw)
+                                    : '--',
+                                unit: 'ADC',
+                                note: levelValid
+                                    ? 'RAW · belum kalibrasi'
+                                    : _sensorNote(
+                                        'Level air',
+                                        hasData,
+                                        levelValid,
+                                        snapshot.isSimulated,
+                                        snapshot.sensorStatus('waterLevel'),
+                                      ),
+                              ),
+                              // 6. Debit Aliran
+                              SensorCard(
+                                embedded: !isSmallScreen,
+                                icon: Icons.waves_rounded,
+                                iconFg: isNoFlow
+                                    ? AppColors.dangerText
+                                    : AppColors.waterAccent,
+                                isDanger: isNoFlow,
+                                title: 'Debit aliran',
+                                value: flowValid
+                                    ? snapshot.flowLpm
+                                          .toStringAsFixed(1)
+                                          .replaceAll('.', ',')
+                                    : '--',
+                                unit: 'L/min',
+                                note: _sensorNote(
+                                  'YF-S201',
+                                  hasData,
+                                  flowValid,
+                                  snapshot.isSimulated,
+                                  snapshot.sensorStatus('flow'),
+                                ),
+                                badgeWidget: isNoFlow
+                                    ? const Text(
+                                        'Tidak terdeteksi',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.dangerText,
                                         ),
-                                ),
+                                      )
+                                    : null,
+                              ),
+                            ];
 
-                                // 5. Water Level ADC RAW tanpa persen/kategori
-                                SensorCard(
-                                  icon: Icons.propane_tank_rounded,
-                                  iconBg: AppColors.waterSoft,
-                                  iconFg: AppColors.waterAccent,
-                                  title: 'Level air',
-                                  value: levelValid
-                                      ? NumberFormat(
-                                          '#,###',
-                                          'id_ID',
-                                        ).format(snapshot.waterSensorRaw)
-                                      : '--',
-                                  unit: 'ADC',
-                                  note: levelValid
-                                      ? 'RAW · belum kalibrasi'
-                                      : _sensorNote(
-                                          'Level air',
-                                          hasData,
-                                          levelValid,
-                                          snapshot.isSimulated,
-                                          snapshot.sensorStatus('waterLevel'),
-                                        ),
-                                ),
+                            if (isSmallScreen) {
+                              return Column(
+                                children: [
+                                  for (int i = 0; i < cards.length; i++) ...[
+                                    cards[i],
+                                    if (i < cards.length - 1)
+                                      const SizedBox(height: 10),
+                                  ],
+                                ],
+                              );
+                            }
 
-                                // 6. Debit Aliran
-                                SensorCard(
-                                  icon: Icons.waves_rounded,
-                                  iconBg: isNoFlow
-                                      ? AppColors.dangerBg
-                                      : AppColors.waterSoft,
-                                  iconFg: isNoFlow
-                                      ? AppColors.dangerText
-                                      : AppColors.waterAccent,
-                                  isDanger: isNoFlow,
-                                  title: 'Debit aliran',
-                                  value: flowValid
-                                      ? snapshot.flowLpm
-                                            .toStringAsFixed(1)
-                                            .replaceAll('.', ',')
-                                      : '--',
-                                  unit: 'L/min',
-                                  note: _sensorNote(
-                                    'YF-S201',
-                                    hasData,
-                                    flowValid,
-                                    snapshot.isSimulated,
-                                    snapshot.sensorStatus('flow'),
-                                  ),
-                                  badgeWidget: isNoFlow
-                                      ? Container(
-                                          height: 22,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.dangerBg,
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                          ),
-                                          child: const Center(
-                                            child: Text(
-                                              'Tidak terdeteksi',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w700,
-                                                color: AppColors.dangerText,
-                                              ),
-                                            ),
-                                          ),
-                                        )
-                                      : null,
+                            return Container(
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppColors.cardBorder,
+                                  width: 1,
                                 ),
-                              ],
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                children: [
+                                  for (int r = 0; r < cards.length; r += 2) ...[
+                                    if (r > 0) const Divider(),
+                                    IntrinsicHeight(
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Expanded(child: cards[r]),
+                                          Container(
+                                            width: 1,
+                                            color: AppColors.divider,
+                                          ),
+                                          Expanded(child: cards[r + 1]),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             );
                           },
                         ),
@@ -470,7 +483,7 @@ class DashboardScreen extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(14),
                             border: Border.all(
                               color: AppColors.cardBorder,
                               width: 1,

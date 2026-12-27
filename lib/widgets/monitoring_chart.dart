@@ -222,7 +222,7 @@ class _MonitoringChartState extends State<MonitoringChart> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder, width: 1),
       ),
       child: Column(
@@ -248,32 +248,38 @@ class _MonitoringChartState extends State<MonitoringChart> {
           ),
           const SizedBox(height: 14),
 
-          // Pilihan Parameter Chips
+          // Pilihan Parameter Chips (lebar mengikuti teks, tidak memenuhi layar)
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: MonitoringParam.values.map((p) {
               final isSelected = p == _selectedParam;
-              return GestureDetector(
-                onTap: () => setState(() => _selectedParam = p),
-                child: Container(
-                  height: 36,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: isSelected ? AppColors.primary : AppColors.surface,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: isSelected ? AppColors.primary : AppColors.cardBorder,
-                      width: 1,
-                    ),
+              return Material(
+                color: isSelected ? AppColors.primaryDark : AppColors.background,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  side: BorderSide(
+                    color: isSelected
+                        ? AppColors.primaryDark
+                        : AppColors.cardBorder,
+                    width: 1,
                   ),
-                  child: Center(
+                ),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => setState(() => _selectedParam = p),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     child: Text(
                       p.label,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w600,
-                        color: isSelected ? Colors.white : AppColors.textPrimary,
+                        color:
+                            isSelected ? Colors.white : AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -378,7 +384,7 @@ class _MonitoringChartState extends State<MonitoringChart> {
 
           // LineChart Area atau Empty State
           SizedBox(
-            height: 190,
+            height: 196,
             child: !hasChartPoints
                 ? const Center(
                     child: Text(
@@ -389,144 +395,162 @@ class _MonitoringChartState extends State<MonitoringChart> {
                       ),
                     ),
                   )
-                : LineChart(
-                    LineChartData(
-                      clipData: const FlClipData.all(),
-                      minX: 0,
-                      maxX: (data.length > 1) ? (data.length - 1).toDouble() : 1,
-                      minY: effectiveMinY,
-                      maxY: effectiveMaxY,
-                      gridData: FlGridData(
-                        show: true,
-                        drawVerticalLine: false,
-                        horizontalInterval:
-                            (effectiveMaxY - effectiveMinY) / 2,
-                        getDrawingHorizontalLine: (value) {
-                          if (value == effectiveMinY) {
+                : Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 8),
+                    child: LineChart(
+                      LineChartData(
+                        clipData: const FlClipData.none(),
+                        minX: 0,
+                        maxX: (data.length > 1) ? (data.length - 1).toDouble() : 1,
+                        minY: effectiveMinY,
+                        maxY: effectiveMaxY,
+                        gridData: FlGridData(
+                          show: true,
+                          drawVerticalLine: false,
+                          horizontalInterval:
+                              (effectiveMaxY - effectiveMinY) / 2,
+                          getDrawingHorizontalLine: (value) {
+                            if (value == effectiveMinY) {
+                              return const FlLine(
+                                color: AppColors.cardBorder,
+                                strokeWidth: 1,
+                              );
+                            }
                             return const FlLine(
                               color: AppColors.cardBorder,
                               strokeWidth: 1,
+                              dashArray: [3, 4],
                             );
-                          }
-                          return const FlLine(
-                            color: AppColors.cardBorder,
-                            strokeWidth: 1,
-                            dashArray: [3, 4],
-                          );
-                        },
-                      ),
-                      titlesData: FlTitlesData(
-                        topTitles: const AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
-                        ),
-                        rightTitles: const AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
-                        ),
-                        leftTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            reservedSize: 34,
-                            interval:
-                                (effectiveMaxY - effectiveMinY) / 2,
-                            getTitlesWidget: (value, meta) {
-                              final rounded = value.round();
-                              return Text(
-                                rounded.toString(),
-                                textAlign: TextAlign.end,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.textSecondary,
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                        bottomTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            reservedSize: 22,
-                            interval:
-                                (data.length > 2) ? (data.length - 1) / 2 : 1,
-                            getTitlesWidget: (value, meta) {
-                              if (value == 0) {
-                                return Text(
-                                  widget.isBackendMode
-                                      ? 'awal'
-                                      : _selectedRange.x0,
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                );
-                              } else if (value >= (data.length - 1) - 0.5) {
-                                return const Text(
-                                  'sekarang',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                );
-                              } else if (!widget.isBackendMode) {
-                                return Text(
-                                  _selectedRange.x1,
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                );
-                              }
-                              return const SizedBox.shrink();
-                            },
-                          ),
-                        ),
-                      ),
-                      borderData: FlBorderData(show: false),
-                      lineTouchData: LineTouchData(
-                        enabled: true,
-                        touchTooltipData: LineTouchTooltipData(
-                          getTooltipItems: (touchedSpots) {
-                            return touchedSpots.map((spot) {
-                              return LineTooltipItem(
-                                '${spot.y.toStringAsFixed(_selectedParam.decimals)} $_selectedUnit',
-                                const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              );
-                            }).toList();
                           },
                         ),
-                      ),
-                      lineBarsData: [
-                        LineChartBarData(
-                          spots: spots,
-                          isCurved: true,
-                          curveSmoothness: 0.25,
-                          preventCurveOverShooting: true,
-                          color: AppColors.primary,
-                          barWidth: 2.5,
-                          isStrokeCapRound: true,
-                          dotData: FlDotData(
-                            show: true,
-                            checkToShowDot: (spot, barData) {
-                              return spot.x == (data.length - 1);
-                            },
-                            getDotPainter: (spot, percent, barData, index) {
-                              return FlDotCirclePainter(
-                                radius: 5,
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                                strokeColor: AppColors.primary,
-                              );
-                            },
+                        titlesData: FlTitlesData(
+                          topTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
                           ),
-                          belowBarData: BarAreaData(
-                            show: true,
-                            color: AppColors.primarySoft,
+                          rightTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          leftTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: 38,
+                              interval:
+                                  (effectiveMaxY - effectiveMinY) / 2,
+                              getTitlesWidget: (value, meta) {
+                                final rounded = value.round();
+                                return SideTitleWidget(
+                                  meta: meta,
+                                  space: 8,
+                                  child: Text(
+                                    rounded.toString(),
+                                    textAlign: TextAlign.end,
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      color: AppColors.textSecondary,
+                                      fontFeatures: [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                          bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: 28,
+                              interval:
+                                  (data.length > 2) ? (data.length - 1) / 2 : 1,
+                              getTitlesWidget: (value, meta) {
+                                String? label;
+                                if (value == 0) {
+                                  label = widget.isBackendMode
+                                      ? 'awal'
+                                      : _selectedRange.x0;
+                                } else if (value >= (data.length - 1) - 0.5) {
+                                  label = 'sekarang';
+                                } else if (!widget.isBackendMode) {
+                                  label = _selectedRange.x1;
+                                }
+                                if (label == null) {
+                                  return const SizedBox.shrink();
+                                }
+                                return SideTitleWidget(
+                                  meta: meta,
+                                  space: 8,
+                                  fitInside:
+                                      SideTitleFitInsideData.fromTitleMeta(
+                                        meta,
+                                        distanceFromEdge: 0,
+                                      ),
+                                  child: Text(
+                                    label,
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ),
-                      ],
+                        borderData: FlBorderData(show: false),
+                        lineTouchData: LineTouchData(
+                          enabled: true,
+                          touchTooltipData: LineTouchTooltipData(
+                            getTooltipItems: (touchedSpots) {
+                              return touchedSpots.map((spot) {
+                                return LineTooltipItem(
+                                  '${spot.y.toStringAsFixed(_selectedParam.decimals)} $_selectedUnit',
+                                  const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                );
+                              }).toList();
+                            },
+                          ),
+                        ),
+                        lineBarsData: [
+                          LineChartBarData(
+                            spots: spots,
+                            isCurved: true,
+                            curveSmoothness: 0.25,
+                            preventCurveOverShooting: true,
+                            color: AppColors.primary,
+                            barWidth: 2.2,
+                            isStrokeCapRound: true,
+                            dotData: FlDotData(
+                              show: true,
+                              checkToShowDot: (spot, barData) {
+                                return spot.x == (data.length - 1);
+                              },
+                              getDotPainter: (spot, percent, barData, index) {
+                                return FlDotCirclePainter(
+                                  radius: 4.5,
+                                  color: Colors.white,
+                                  strokeWidth: 2.2,
+                                  strokeColor: AppColors.primary,
+                                );
+                              },
+                            ),
+                            belowBarData: BarAreaData(
+                              show: true,
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  AppColors.primary.withValues(alpha: 0.14),
+                                  AppColors.primary.withValues(alpha: 0.0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
           ),
@@ -592,10 +616,11 @@ class _MonitoringChartState extends State<MonitoringChart> {
 
   Widget _buildStatTile(String label, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.divider, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

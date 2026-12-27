@@ -28,6 +28,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _showWifiPassword = false;
   bool _showApiKey = false;
   String? _lastSyncedUrl;
+  int _lastApiKeyResetCounter = 0;
   String? _provisioningMessage;
 
   @override
@@ -35,11 +36,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     super.initState();
     final provider = context.read<HydroponicProvider>();
     _lastSyncedUrl = provider.backendUrl;
+    _lastApiKeyResetCounter = provider.apiKeyResetCounter;
     _urlController = TextEditingController(text: provider.backendUrl);
     _wifiSsidController = TextEditingController();
     _wifiPasswordController = TextEditingController();
     _otaUrlController = TextEditingController();
-    _apiKeyController = TextEditingController();
+    _apiKeyController = TextEditingController(text: provider.apiControlKey);
   }
 
   @override
@@ -80,7 +82,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       barrierColor: AppColors.dialogBackdrop,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text(
           'Alamat Server',
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
@@ -109,6 +111,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _urlController.text.trim() != provider.backendUrl) {
           _lastSyncedUrl = provider.backendUrl;
           _urlController.text = provider.backendUrl;
+        }
+        if (_lastApiKeyResetCounter != provider.apiKeyResetCounter) {
+          _lastApiKeyResetCounter = provider.apiKeyResetCounter;
+          _apiKeyController.clear();
         }
 
         final isBackend = provider.isBackendMode;
@@ -227,12 +233,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.only(bottom: 8),
       child: InkWell(
         onTap: () => provider.setDataSourceMode(mode),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isSelected ? AppColors.primary : AppColors.cardBorder,
               width: isSelected ? 1.5 : 1.0,
@@ -295,7 +301,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -502,7 +508,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -658,7 +664,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -723,7 +729,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Material(
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: AppColors.cardBorder),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1085,6 +1091,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 5),
+        const Text(
+          'Tersimpan selama aplikasi berjalan; otomatis di-reset saat keluar aplikasi.',
+          style: TextStyle(
+            fontSize: 11,
+            color: AppColors.textSecondary,
+          ),
+        ),
         const SizedBox(height: 12),
         const Text(
           'URL Server OTA (opsional)',
@@ -1187,22 +1201,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 19,
-                  backgroundColor: AppColors.primary,
-                  child: Icon(Icons.eco_rounded, color: Colors.white, size: 20),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: AppColors.heroBg,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.eco_rounded,
+                    color: Colors.white,
+                    size: 18,
+                  ),
                 ),
-                SizedBox(width: 12),
-                Expanded(
+                const SizedBox(width: 12),
+                const Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

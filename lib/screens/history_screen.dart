@@ -213,7 +213,7 @@ class HistoryScreen extends StatelessWidget {
                             ),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: AppColors.cardBorder,
                                 width: 1,
@@ -304,7 +304,7 @@ class HistoryScreen extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 16),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(14),
                               border: Border.all(
                                 color: AppColors.cardBorder,
                                 width: 1,

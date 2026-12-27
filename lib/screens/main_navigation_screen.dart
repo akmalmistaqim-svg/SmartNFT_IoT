@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/hydroponic_provider.dart';
 import '../theme/app_colors.dart';
 import 'dashboard_screen.dart';
 import 'history_screen.dart';
@@ -16,13 +18,27 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen>
+    with WidgetsBindingObserver {
   int _currentIndex = 0;
 
   final ScrollController _dashboardScrollController = ScrollController();
   final ScrollController _monitoringScrollController = ScrollController();
   final ScrollController _historyScrollController = ScrollController();
   final ScrollController _settingsScrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.detached && mounted) {
+      context.read<HydroponicProvider>().clearApiControlKey();
+    }
+  }
 
   void _onSelectTab(int index) {
     if (_currentIndex == index) {
@@ -73,6 +89,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _dashboardScrollController.dispose();
     _monitoringScrollController.dispose();
     _historyScrollController.dispose();
@@ -105,38 +122,40 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         children: screens,
       ),
       bottomNavigationBar: Container(
-        height: 80,
         decoration: const BoxDecoration(
           color: AppColors.surface,
           border: Border(
-            top: BorderSide(color: AppColors.cardBorder, width: 1),
+            top: BorderSide(color: AppColors.divider, width: 1),
           ),
         ),
         child: SafeArea(
           top: false,
-          child: Row(
-            children: [
-              _buildNavItem(
-                index: 0,
-                icon: Icons.home_rounded,
-                label: 'Beranda',
-              ),
-              _buildNavItem(
-                index: 1,
-                icon: Icons.show_chart_rounded,
-                label: 'Monitoring',
-              ),
-              _buildNavItem(
-                index: 2,
-                icon: Icons.history_rounded,
-                label: 'Riwayat',
-              ),
-              _buildNavItem(
-                index: 3,
-                icon: Icons.tune_rounded,
-                label: 'Pengaturan',
-              ),
-            ],
+          child: SizedBox(
+            height: 66,
+            child: Row(
+              children: [
+                _buildNavItem(
+                  index: 0,
+                  icon: Icons.home_rounded,
+                  label: 'Beranda',
+                ),
+                _buildNavItem(
+                  index: 1,
+                  icon: Icons.show_chart_rounded,
+                  label: 'Monitoring',
+                ),
+                _buildNavItem(
+                  index: 2,
+                  icon: Icons.history_rounded,
+                  label: 'Riwayat',
+                ),
+                _buildNavItem(
+                  index: 3,
+                  icon: Icons.tune_rounded,
+                  label: 'Pengaturan',
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -158,18 +177,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Pill background untuk item aktif (56x32, radius 16)
             Container(
-              width: 56,
-              height: 32,
+              width: 46,
+              height: 26,
               decoration: BoxDecoration(
                 color: isSelected ? AppColors.primarySoft : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(999),
               ),
               child: Center(
                 child: Icon(
                   icon,
-                  size: 22,
+                  size: 20,
                   color: isSelected
                       ? AppColors.primaryDark
                       : AppColors.textSecondary,
@@ -180,7 +198,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 11.5,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected
                     ? AppColors.primaryDark

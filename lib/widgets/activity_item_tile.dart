@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 import '../models/activity_log.dart';
 import '../theme/app_colors.dart';
 
-/// Item baris riwayat aktivitas yang seragam di Beranda dan Riwayat.
+/// Baris log aktivitas bergaya bersih (indikator titik warna + tipografi rapat).
 class ActivityItemTile extends StatelessWidget {
   final ActivityItem item;
   final bool showDivider;
@@ -16,45 +16,30 @@ class ActivityItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color iconBg;
-    Color iconFg;
-    IconData iconData;
-    String tagLabel;
-    Color tagBg;
-    Color tagFg;
+    final Color dotColor;
+    final String tagLabel;
+    final Color tagFg;
 
     switch (item.category) {
       case ActivityCategory.sensor:
-        iconBg = AppColors.waterSoft;
-        iconFg = AppColors.waterAccent;
-        iconData = Icons.show_chart_rounded;
+        dotColor = AppColors.waterAccent;
         tagLabel = 'Sensor';
-        tagBg = AppColors.waterSoft;
         tagFg = AppColors.waterAccent;
         break;
       case ActivityCategory.pump:
-        iconBg = AppColors.primarySoft;
-        iconFg = AppColors.primary;
-        iconData = Icons.power_settings_new_rounded;
+        dotColor = AppColors.primary;
         tagLabel = 'Pompa';
-        tagBg = AppColors.primarySoft;
         tagFg = AppColors.primaryDark;
         break;
       case ActivityCategory.warn:
-        iconBg = AppColors.warningBg;
-        iconFg = AppColors.warningText;
-        iconData = Icons.warning_rounded;
+        dotColor = AppColors.warning;
         tagLabel = 'Peringatan';
-        tagBg = AppColors.warningBg;
         tagFg = AppColors.warningText;
         break;
       case ActivityCategory.system:
       case ActivityCategory.all:
-        iconBg = AppColors.chipInactive;
-        iconFg = AppColors.textSecondary;
-        iconData = Icons.settings_rounded;
+        dotColor = AppColors.textSecondary;
         tagLabel = 'Sistem';
-        tagBg = AppColors.chipInactive;
         tagFg = AppColors.textMuted;
         break;
     }
@@ -68,25 +53,18 @@ class ActivityItemTile extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Icon container 36x36
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Center(
-                  child: Icon(
-                    iconData,
-                    size: 18,
-                    color: iconFg,
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
                   ),
                 ),
               ),
               const SizedBox(width: 12),
-
-              // Konten teks
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -99,8 +77,8 @@ class ActivityItemTile extends StatelessWidget {
                           child: Text(
                             item.title,
                             style: const TextStyle(
-                              fontSize: 14,
-                              height: 18 / 14,
+                              fontSize: 13.5,
+                              height: 1.3,
                               fontWeight: FontWeight.w600,
                               color: AppColors.textPrimary,
                             ),
@@ -110,71 +88,55 @@ class ActivityItemTile extends StatelessWidget {
                         Text(
                           formattedTime,
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
                             color: AppColors.textSecondary,
                             fontFeatures: [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       item.description,
                       style: const TextStyle(
                         fontSize: 12,
-                        height: 16 / 12,
+                        height: 1.35,
                         color: AppColors.textSecondary,
                       ),
                     ),
-                    const SizedBox(height: 6),
-
-                    // Baris Tag / Chips
+                    const SizedBox(height: 4),
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
+                      spacing: 8,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Container(
-                          height: 20,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(
-                            color: tagBg,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Center(
-                            child: Text(
-                              tagLabel,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: tagFg,
-                              ),
-                            ),
+                        Text(
+                          tagLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: tagFg,
                           ),
                         ),
-                        if (item.formattedValue.isNotEmpty)
-                          Container(
-                            height: 20,
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            decoration: BoxDecoration(
-                              color: AppColors.background,
-                              borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: AppColors.cardBorder,
-                                width: 1,
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                item.formattedValue,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                  fontFeatures: [FontFeature.tabularFigures()],
-                                ),
-                              ),
+                        if (item.formattedValue.isNotEmpty) ...[
+                          const Text(
+                            '·',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: AppColors.textSecondary,
                             ),
                           ),
+                          Text(
+                            item.formattedValue,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ],
@@ -188,4 +150,3 @@ class ActivityItemTile extends StatelessWidget {
     );
   }
 }
-

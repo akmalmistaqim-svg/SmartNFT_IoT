@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-/// Kartu detail sensor pada halaman Monitoring.
-/// Menampilkan informasi lengkap termasuk tipe modul sensor fisik,
-/// pembacaan terkini, badge DEMO, dan batasan kalibrasi.
+/// Kartu detail sensor pada halaman Monitoring (tanpa kotak ikon pastel ganda).
 class SensorDetailCard extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -35,34 +33,19 @@ class SensorDetailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.cardBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Baris Atas: Ikon, Nama, Hardware, dan Nilai Besar
           Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Center(
-                  child: Icon(
-                    icon,
-                    size: 20,
-                    color: iconFg,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
+              Icon(icon, size: 18, color: iconFg),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,22 +53,22 @@ class SensorDetailCard extends StatelessWidget {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                         color: AppColors.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 1),
                     Text(
                       hardwareModel,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         color: AppColors.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
@@ -93,9 +76,10 @@ class SensorDetailCard extends StatelessWidget {
                   Text(
                     value,
                     style: const TextStyle(
-                      fontSize: 26,
-                      height: 30 / 26,
+                      fontSize: 25,
+                      height: 1.1,
                       fontWeight: FontWeight.w700,
+                      letterSpacing: -0.6,
                       fontFeatures: [FontFeature.tabularFigures()],
                       color: AppColors.textPrimary,
                     ),
@@ -104,7 +88,7 @@ class SensorDetailCard extends StatelessWidget {
                   Text(
                     unit,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textSecondary,
                     ),
@@ -113,11 +97,9 @@ class SensorDetailCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          const Divider(),
           const SizedBox(height: 10),
-
-          // Baris Bawah: Badge DEMO dan Catatan Kalibrasi/Rentang
+          const Divider(),
+          const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -125,7 +107,7 @@ class SensorDetailCard extends StatelessWidget {
                 statusPill!
               else
                 Container(
-                  height: 22,
+                  height: 20,
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   decoration: BoxDecoration(
                     color: badgeColor,
@@ -138,7 +120,7 @@ class SensorDetailCard extends StatelessWidget {
                         color: Colors.white,
                         fontSize: 10,
                         fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
+                        letterSpacing: 0.45,
                       ),
                     ),
                   ),
@@ -148,7 +130,7 @@ class SensorDetailCard extends StatelessWidget {
                 child: Text(
                   calibrationNote,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     color: AppColors.textSecondary,
                   ),
                   textAlign: TextAlign.right,
@@ -163,4 +145,3 @@ class SensorDetailCard extends StatelessWidget {
     );
   }
 }
-

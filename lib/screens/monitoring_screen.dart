@@ -391,47 +391,65 @@ class MonitoringScreen extends StatelessWidget {
       ('Water level', 'waterLevel'),
       ('Flow', 'flow'),
     ];
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: sensors.map((sensor) {
-        final status = snapshot.sensorStatus(sensor.$2);
-        final label = switch (status) {
-          'disabled' => 'Nonaktif',
-          'suspected_disconnected' => 'Sinyal lemah',
-          'disconnected' => 'Terputus',
-          'recovering' => 'Memulih',
-          _ => 'Normal',
-        };
-        final problem =
-            status == 'disconnected' || status == 'suspected_disconnected';
-        final disabled = status == 'disabled';
-        final color = problem
-            ? AppColors.dangerText
-            : disabled
-            ? AppColors.textSecondary
-            : AppColors.primaryDark;
-        final background = problem
-            ? AppColors.dangerBg
-            : disabled
-            ? AppColors.chipInactive
-            : AppColors.primarySoft;
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-          decoration: BoxDecoration(
-            color: background,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(
-            '${sensor.$1} · $label',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-          ),
-        );
-      }).toList(),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Wrap(
+        spacing: 14,
+        runSpacing: 8,
+        children: sensors.map((sensor) {
+          final status = snapshot.sensorStatus(sensor.$2);
+          final label = switch (status) {
+            'disabled' => 'Nonaktif',
+            'suspected_disconnected' => 'Sinyal lemah',
+            'disconnected' => 'Terputus',
+            'recovering' => 'Memulih',
+            _ => 'Normal',
+          };
+          final problem =
+              status == 'disconnected' || status == 'suspected_disconnected';
+          final disabled = status == 'disabled';
+          final recovering = status == 'recovering';
+          final dotColor = problem
+              ? AppColors.danger
+              : disabled
+              ? AppColors.textMuted
+              : recovering
+              ? AppColors.warning
+              : AppColors.primary;
+          final textColor = problem
+              ? AppColors.dangerText
+              : disabled
+              ? AppColors.textSecondary
+              : AppColors.textPrimary;
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${sensor.$1} · $label',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: problem ? FontWeight.w600 : FontWeight.w500,
+                  color: textColor,
+                ),
+              ),
+            ],
+          );
+        }).toList(),
+      ),
     );
   }
 

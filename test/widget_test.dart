@@ -788,6 +788,42 @@ void main() {
     expect(result.commandId, 'cmd-key-test');
   });
 
+  test('API key clears cleanly on reset and HTTP 401 gives clear message', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storageService = await StorageService.init();
+    final client = MockClient((request) async {
+      return http.Response('{"detail":"Token tidak valid"}', 401);
+    });
+    final api = ApiHydroponicDataSource(
+      baseUrl: 'http://192.168.1.10:8000',
+      client: client,
+    );
+    final provider = HydroponicProvider(
+      dataSource: MockHydroponicDataSource(),
+      apiDataSource: api,
+      storageService: storageService,
+    );
+
+    provider.setApiControlKey('kunci-sementara');
+    expect(provider.apiControlKey, 'kunci-sementara');
+
+    provider.clearApiControlKey();
+    expect(provider.apiControlKey, '');
+    expect(provider.apiKeyResetCounter, 1);
+
+    expect(
+      () => api.sendPumpCommand(pumpOn: false),
+      throwsA(
+        predicate<ApiException>(
+          (e) =>
+              e.message.contains('HTTP 401') &&
+              e.message.contains('Pengaturan Lanjutan'),
+        ),
+      ),
+    );
+    provider.dispose();
+  });
+
   testWidgets(
     'simulation scenarios preserve telemetry and sensor health contracts',
     (WidgetTester tester) async {

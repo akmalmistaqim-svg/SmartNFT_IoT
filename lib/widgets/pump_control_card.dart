@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/sensor_data.dart';
 import '../theme/app_colors.dart';
 
-/// Kartu kontrol pompa air (mendukung Mode Simulasi Offline maupun Mode Backend API).
-/// Pada Mode Backend API, menampilkan status perintah dan acknowledgement/status
-/// relay aktual dari ESP32 (`pending`, `command_received`, `hardware_not_connected`, dll).
+/// Panel hero kontrol pompa air pada Beranda (permukaan hijau hutan pekat `#123726`).
+/// Menggabungkan status relay, pembacaan debit utama, status ACK ESP32, dan tombol aksi.
 class PumpControlCard extends StatelessWidget {
   final bool pumpOn;
   final double flowLpm;
@@ -35,75 +34,57 @@ class PumpControlCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String pumpLabel = pumpOn ? 'Pompa ON' : 'Pompa OFF';
-    final Color iconBg = pumpOn ? AppColors.primary : AppColors.chipInactive;
-    final Color iconFg = pumpOn ? Colors.white : AppColors.textSecondary;
+    final Color statusDotColor =
+        pumpOn ? AppColors.heroActiveDot : AppColors.heroInactiveDot;
 
     final String flowState = (pumpOn && flowLpm > 0.05)
-        ? 'Terdeteksi'
+        ? 'Mengalir'
         : 'Berhenti';
     final String formattedFlow = flowLpm
         .toStringAsFixed(2)
         .replaceAll('.', ',');
 
-    // Badge header pojok kanan atas kartu
     final _AckVisual ackVisual = _resolveAckVisual();
-
-    // Tampilan ON/OFF mengikuti state aktual terkonfirmasi, bukan target command.
     final bool controlIsOn = pumpOn;
     final bool commandBlocked = isSendingCommand || isPumpAckPending;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder, width: 1),
+        color: AppColors.heroBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.heroBorder, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header kontrol pompa
+          // Baris status pompa & pill ACK
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 9,
+                height: 9,
                 decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(16),
+                  color: statusDotColor,
+                  shape: BoxShape.circle,
                 ),
-                child: Center(
-                  child: Icon(
-                    Icons.power_settings_new_rounded,
-                    color: iconFg,
-                    size: 26,
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  pumpLabel,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.35,
+                    color: Colors.white,
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'KONTROL POMPA',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      pumpLabel,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
+              const SizedBox(width: 8),
               Container(
-                height: 26,
+                height: 24,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 decoration: BoxDecoration(
                   color: ackVisual.pillBg,
@@ -124,82 +105,102 @@ class PumpControlCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Sub-kartu ringkasan debit & aliran
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isBackendMode ? 'Debit terukur' : 'Debit simulasi',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '$formattedFlow L/min',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+          // Pembacaan debit hero + status aliran
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: AppColors.heroBorder, width: 1),
+                bottom: BorderSide(color: AppColors.heroBorder, width: 1),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Aliran',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isBackendMode ? 'Debit terukur' : 'Debit simulasi',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.heroTextMuted,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        flowState,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: (pumpOn && flowLpm > 0.05)
-                              ? AppColors.primary
-                              : AppColors.textPrimary,
+                        const SizedBox(height: 2),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                formattedFlow,
+                                style: const TextStyle(
+                                  fontSize: 32,
+                                  height: 1.08,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.8,
+                                  color: Colors.white,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              const Text(
+                                'L/min',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.heroTextMuted,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                  Container(
+                    width: 1,
+                    margin: const EdgeInsets.symmetric(horizontal: 14),
+                    color: AppColors.heroBorder,
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text(
+                          'Aliran',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.heroTextMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          flowState,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: (pumpOn && flowLpm > 0.05)
+                                ? AppColors.heroActiveDot
+                                : Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
 
-          // Panel konfirmasi / acknowledgement perangkat saat menggunakan Mode Backend API
           if (isBackendMode || isSimulatedAck) ...[
             const SizedBox(height: 12),
             _buildBackendAckPanel(ackVisual),
@@ -207,41 +208,47 @@ class PumpControlCard extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          // Tombol aksi ON/OFF (52dp height)
+          // Tombol aksi ON/OFF
           SizedBox(
-            height: 52,
+            height: 48,
             child: controlIsOn
                 ? OutlinedButton.icon(
                     onPressed: commandBlocked ? null : onToggle,
                     icon: isSendingCommand
                         ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            width: 17,
+                            height: 17,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Color(0xFFFFD8D6),
+                            ),
                           )
                         : const Icon(
                             Icons.power_settings_new_rounded,
-                            size: 20,
+                            size: 19,
                           ),
                     label: Text(
                       isSendingCommand
                           ? 'Mengirim...'
                           : isPumpAckPending
-                          ? 'Menunggu respons...'
-                          : 'Matikan Pompa',
+                              ? 'Menunggu respons...'
+                              : 'Matikan Pompa',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.dangerText,
-                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFFFFE2E0),
+                      disabledForegroundColor: AppColors.heroTextMuted,
+                      backgroundColor: const Color(0xFF3E1F1E),
                       side: const BorderSide(
-                        color: AppColors.dangerBorder,
-                        width: 1.5,
+                        color: Color(0xFFE08D89),
+                        width: 1.2,
                       ),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       textStyle: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 14.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -250,8 +257,8 @@ class PumpControlCard extends StatelessWidget {
                     onPressed: commandBlocked ? null : onToggle,
                     icon: isSendingCommand
                         ? const SizedBox(
-                            width: 18,
-                            height: 18,
+                            width: 17,
+                            height: 17,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               color: Colors.white,
@@ -259,54 +266,44 @@ class PumpControlCard extends StatelessWidget {
                           )
                         : const Icon(
                             Icons.power_settings_new_rounded,
-                            size: 20,
+                            size: 19,
                           ),
                     label: Text(
                       isSendingCommand
                           ? 'Mengirim...'
                           : isPumpAckPending
-                          ? 'Menunggu respons...'
-                          : 'Nyalakan Pompa',
+                              ? 'Menunggu respons...'
+                              : 'Nyalakan Pompa',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     style: ElevatedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: AppColors.primary,
+                      foregroundColor: AppColors.heroBg,
+                      backgroundColor: Colors.white,
+                      disabledBackgroundColor: AppColors.heroSurface,
+                      disabledForegroundColor: AppColors.heroTextMuted,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       textStyle: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
           ),
-          const SizedBox(height: 12),
 
-          // Keterangan singkat hanya saat benar-benar diperlukan
           if (_footerText() case final note?) ...[
             const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.info_outline_rounded,
-                  size: 15,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    note,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontSize: 12,
-                      height: 16 / 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
+            Text(
+              note,
+              style: const TextStyle(
+                fontSize: 11.5,
+                height: 1.35,
+                color: AppColors.heroTextMuted,
+              ),
+              textAlign: TextAlign.center,
             ),
           ],
         ],
@@ -343,20 +340,17 @@ class PumpControlCard extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
       decoration: BoxDecoration(
         color: ackVisual.boxBg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: ackVisual.boxBorder, width: 1),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(ackVisual.icon, size: 16, color: ackVisual.pillFg),
-          ),
-          const SizedBox(width: 8),
+          Icon(ackVisual.icon, size: 16, color: ackVisual.boxFg),
+          const SizedBox(width: 9),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,15 +360,14 @@ class PumpControlCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: ackVisual.pillFg,
+                    color: ackVisual.boxFg,
                   ),
                 ),
-                const SizedBox(height: 2),
                 Text(
                   detailText,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: ackVisual.boxSubFg,
                   ),
                 ),
               ],
@@ -403,12 +396,14 @@ class PumpControlCard extends StatelessWidget {
 
   _AckVisual _resolveAckVisual() {
     if (!isBackendMode && !isSimulatedAck) {
-      return _AckVisual(
+      return const _AckVisual(
         pillText: 'Simulasi',
-        pillBg: pumpOn ? AppColors.primarySoft : AppColors.chipInactive,
-        pillFg: pumpOn ? AppColors.primaryDark : AppColors.textSecondary,
-        boxBg: AppColors.background,
-        boxBorder: AppColors.cardBorder,
+        pillBg: AppColors.heroSurface,
+        pillFg: AppColors.heroTextMuted,
+        boxBg: AppColors.heroSurface,
+        boxBorder: AppColors.heroBorder,
+        boxFg: Colors.white,
+        boxSubFg: AppColors.heroTextMuted,
         icon: Icons.science_rounded,
       );
     }
@@ -417,10 +412,12 @@ class PumpControlCard extends StatelessWidget {
     if (isPumpAckTimedOut && ack == 'pending') {
       return const _AckVisual(
         pillText: 'Timeout',
-        pillBg: AppColors.dangerBg,
-        pillFg: AppColors.dangerText,
-        boxBg: AppColors.dangerBg,
-        boxBorder: AppColors.danger,
+        pillBg: Color(0xFF4C201F),
+        pillFg: Color(0xFFFFD6D4),
+        boxBg: Color(0xFF3E1E1D),
+        boxBorder: Color(0xFFB3534F),
+        boxFg: Color(0xFFFFDAD8),
+        boxSubFg: Color(0xFFE8BAB7),
         icon: Icons.timer_off_rounded,
       );
     }
@@ -428,64 +425,78 @@ class PumpControlCard extends StatelessWidget {
       case 'pending':
         return const _AckVisual(
           pillText: 'Menunggu',
-          pillBg: AppColors.warningBg,
-          pillFg: AppColors.warningText,
-          boxBg: AppColors.warningCardBg,
-          boxBorder: AppColors.warning,
+          pillBg: Color(0xFF4D3714),
+          pillFg: Color(0xFFFDE3B0),
+          boxBg: Color(0xFF3D2D12),
+          boxBorder: Color(0xFFB07F2C),
+          boxFg: Color(0xFFFDE8BE),
+          boxSubFg: Color(0xFFE5CCA0),
           icon: Icons.hourglass_top_rounded,
         );
       case 'hardware_not_connected':
         return const _AckVisual(
           pillText: 'Belum terpasang',
-          pillBg: AppColors.warningBg,
-          pillFg: AppColors.warningText,
-          boxBg: AppColors.warningCardBg,
-          boxBorder: AppColors.warning,
+          pillBg: Color(0xFF4D3714),
+          pillFg: Color(0xFFFDE3B0),
+          boxBg: Color(0xFF3D2D12),
+          boxBorder: Color(0xFFB07F2C),
+          boxFg: Color(0xFFFDE8BE),
+          boxSubFg: Color(0xFFE5CCA0),
           icon: Icons.usb_off_rounded,
         );
       case 'command_received':
         return _AckVisual(
           pillText: 'Terkonfirmasi',
-          pillBg: pumpOn ? AppColors.primarySoft : AppColors.chipInactive,
-          pillFg: pumpOn ? AppColors.primaryDark : AppColors.textPrimary,
-          boxBg: AppColors.primarySoft,
-          boxBorder: AppColors.secondary,
+          pillBg: pumpOn ? const Color(0xFF1F5C3F) : AppColors.heroSurface,
+          pillFg: pumpOn ? const Color(0xFFB8F2D1) : AppColors.heroTextMuted,
+          boxBg: AppColors.heroSurface,
+          boxBorder: AppColors.heroBorder,
+          boxFg: const Color(0xFFC9F5DC),
+          boxSubFg: AppColors.heroTextMuted,
           icon: Icons.check_circle_rounded,
         );
       case 'timeout':
         return const _AckVisual(
           pillText: 'Timeout',
-          pillBg: AppColors.dangerBg,
-          pillFg: AppColors.dangerText,
-          boxBg: AppColors.dangerBg,
-          boxBorder: AppColors.danger,
+          pillBg: Color(0xFF4C201F),
+          pillFg: Color(0xFFFFD6D4),
+          boxBg: Color(0xFF3E1E1D),
+          boxBorder: Color(0xFFB3534F),
+          boxFg: Color(0xFFFFDAD8),
+          boxSubFg: Color(0xFFE8BAB7),
           icon: Icons.timer_off_rounded,
         );
       case 'superseded':
         return const _AckVisual(
           pillText: 'Diganti',
-          pillBg: AppColors.chipInactive,
-          pillFg: AppColors.textSecondary,
-          boxBg: AppColors.background,
-          boxBorder: AppColors.cardBorder,
+          pillBg: AppColors.heroSurface,
+          pillFg: AppColors.heroTextMuted,
+          boxBg: AppColors.heroSurface,
+          boxBorder: AppColors.heroBorder,
+          boxFg: Colors.white,
+          boxSubFg: AppColors.heroTextMuted,
           icon: Icons.swap_horiz_rounded,
         );
       case 'idle':
         return const _AckVisual(
           pillText: 'Siaga',
-          pillBg: AppColors.chipInactive,
-          pillFg: AppColors.textSecondary,
-          boxBg: AppColors.background,
-          boxBorder: AppColors.cardBorder,
+          pillBg: AppColors.heroSurface,
+          pillFg: AppColors.heroTextMuted,
+          boxBg: AppColors.heroSurface,
+          boxBorder: AppColors.heroBorder,
+          boxFg: Colors.white,
+          boxSubFg: AppColors.heroTextMuted,
           icon: Icons.shield_outlined,
         );
       default:
         return _AckVisual(
           pillText: ack,
-          pillBg: AppColors.chipInactive,
-          pillFg: AppColors.textPrimary,
-          boxBg: AppColors.background,
-          boxBorder: AppColors.cardBorder,
+          pillBg: AppColors.heroSurface,
+          pillFg: Colors.white,
+          boxBg: AppColors.heroSurface,
+          boxBorder: AppColors.heroBorder,
+          boxFg: Colors.white,
+          boxSubFg: AppColors.heroTextMuted,
           icon: Icons.info_outline_rounded,
         );
     }
@@ -498,6 +509,8 @@ class _AckVisual {
   final Color pillFg;
   final Color boxBg;
   final Color boxBorder;
+  final Color boxFg;
+  final Color boxSubFg;
   final IconData icon;
 
   const _AckVisual({
@@ -506,6 +519,8 @@ class _AckVisual {
     required this.pillFg,
     required this.boxBg,
     required this.boxBorder,
+    required this.boxFg,
+    required this.boxSubFg,
     required this.icon,
   });
 }

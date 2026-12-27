@@ -70,27 +70,27 @@ class ConfirmationDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      backgroundColor: AppColors.surface,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Icon container 48x48
+            // Icon container 40x40
             Container(
-              width: 48,
-              height: 48,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: iconBg,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Center(
                 child: Icon(
                   icon,
-                  size: 24,
+                  size: 20,
                   color: iconFg,
                 ),
               ),
@@ -101,8 +101,9 @@ class ConfirmationDialog extends StatelessWidget {
             Text(
               title,
               style: const TextStyle(
-                fontSize: 20,
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
+                letterSpacing: -0.2,
                 color: AppColors.textPrimary,
               ),
             ),
@@ -112,12 +113,12 @@ class ConfirmationDialog extends StatelessWidget {
             Text(
               content,
               style: const TextStyle(
-                fontSize: 14,
-                height: 20 / 14,
+                fontSize: 13.5,
+                height: 20 / 13.5,
                 color: AppColors.textSecondary,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 22),
 
             // Action Buttons
             Row(
@@ -128,12 +129,12 @@ class ConfirmationDialog extends StatelessWidget {
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.primaryDark,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
-                    minimumSize: const Size(0, 48),
+                    minimumSize: const Size(0, 44),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     textStyle: const TextStyle(
-                      fontSize: 15,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -147,12 +148,12 @@ class ConfirmationDialog extends StatelessWidget {
                     backgroundColor: confirmButtonColor,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 20),
-                    minimumSize: const Size(0, 48),
+                    minimumSize: const Size(0, 44),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     textStyle: const TextStyle(
-                      fontSize: 15,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

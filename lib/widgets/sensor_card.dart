@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-/// Kartu metrik sensor individual pada ringkasan Beranda (Dashboard).
-/// Menampilkan ikon, nama parameter, angka tabular mencolok, satuan, dan status demo.
+/// Sel metrik sensor ringkas pada grid garis tipis Beranda (tanpa kotak ikon pastel ganda).
 class SensorCard extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -14,6 +13,7 @@ class SensorCard extends StatelessWidget {
   final Widget? badgeWidget;
   final bool isWarning;
   final bool isDanger;
+  final bool embedded;
 
   const SensorCard({
     super.key,
@@ -27,57 +27,47 @@ class SensorCard extends StatelessWidget {
     this.badgeWidget,
     this.isWarning = false,
     this.isDanger = false,
+    this.embedded = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    Color borderColor = AppColors.cardBorder;
-    if (isDanger) {
-      borderColor = AppColors.danger;
-    } else if (isWarning) {
-      borderColor = AppColors.warning;
-    }
+    final Color bg = isDanger
+        ? AppColors.dangerCardBg
+        : (isWarning ? AppColors.warningCardBg : AppColors.surface);
+    final Color accentColor = isDanger
+        ? AppColors.dangerText
+        : (isWarning ? AppColors.warningText : iconFg);
 
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: borderColor,
-          width: (isWarning || isDanger) ? 1.5 : 1.0,
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      decoration: embedded
+          ? BoxDecoration(color: bg)
+          : BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isDanger
+                    ? AppColors.danger
+                    : (isWarning ? AppColors.warning : AppColors.cardBorder),
+                width: 1,
+              ),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Baris Ikon dan Nama Sensor
           Row(
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: iconBg,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Center(
-                  child: Icon(
-                    icon,
-                    size: 18,
-                    color: iconFg,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
+              Icon(icon, size: 15, color: accentColor),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: AppColors.textSecondary,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -85,9 +75,7 @@ class SensorCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
-
-          // Angka nilai sensor utama + Satuan (skala aman agar tidak terpotong di layar sempit)
+          const SizedBox(height: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -97,19 +85,22 @@ class SensorCard extends StatelessWidget {
               children: [
                 Text(
                   value,
-                  style: const TextStyle(
-                    fontSize: 28,
-                    height: 32 / 28,
+                  style: TextStyle(
+                    fontSize: 27,
+                    height: 1.08,
                     fontWeight: FontWeight.w700,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                    color: AppColors.textPrimary,
+                    letterSpacing: -0.7,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: isDanger
+                        ? AppColors.dangerText
+                        : AppColors.textPrimary,
                   ),
                 ),
                 const SizedBox(width: 4),
                 Text(
                   unit,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary,
                   ),
@@ -117,9 +108,7 @@ class SensorCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 4),
-
-          // Badge khusus (seperti status tandon) atau catatan sensor
+          const SizedBox(height: 6),
           if (badgeWidget != null)
             badgeWidget!
           else
@@ -127,7 +116,8 @@ class SensorCard extends StatelessWidget {
               note,
               style: const TextStyle(
                 fontSize: 11,
-                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textMuted,
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -137,4 +127,3 @@ class SensorCard extends StatelessWidget {
     );
   }
 }
-

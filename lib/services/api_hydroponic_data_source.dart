@@ -47,6 +47,8 @@ class ApiHydroponicDataSource extends HydroponicDataSource {
   }
 
   /// Key opsional hanya disimpan di memori sesi aplikasi, tidak dicatat ke log.
+  String get apiControlKey => _apiControlKey;
+
   void updateApiControlKey(String value) {
     _apiControlKey = value.trim();
   }
@@ -245,6 +247,11 @@ class ApiHydroponicDataSource extends HydroponicDataSource {
           )
           .timeout(timeout);
 
+      if (res.statusCode == 401) {
+        throw const ApiException(
+          'API key belum diisi atau salah (HTTP 401). Isi di Pengaturan Lanjutan.',
+        );
+      }
       if (res.statusCode < 200 || res.statusCode >= 300) {
         throw ApiException('Gagal mengirim perintah (HTTP ${res.statusCode})');
       }
@@ -289,6 +296,11 @@ class ApiHydroponicDataSource extends HydroponicDataSource {
             }),
           )
           .timeout(timeout);
+      if (res.statusCode == 401) {
+        throw const ApiException(
+          'API key belum diisi atau salah (HTTP 401). Isi di Pengaturan Lanjutan.',
+        );
+      }
       if (res.statusCode < 200 || res.statusCode >= 300) {
         throw ApiException('Gagal mengirim perintah perangkat (HTTP ${res.statusCode})');
       }
